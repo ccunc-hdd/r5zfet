@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-terminal="mobile-native">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="terminal-marker" content="mobile-native">
+<meta name="theme-color" content="#061A3A">
+<title>AI + 库存账实 · 库存仓储管理｜慧点点</title>
+<meta name="keywords" content="库存台账,库存批次,盘点差异,库内移库,调拨入账,库龄分层">
+<meta name="description" content="六模块管上架到放行；批次对台账、差异逐行定性、移库先校容量。">
+<style>
+/* 慧点点 · 子系统手机版宣传落地页样式（tools/build_landing_mobile.py 内联使用）
+   基线：《10-5b/10-6b 子系统手机版落地页》——手机原生、单列、零图片、零外链。
+   与 landing-kit/scaffold.css 无复用：不复用任何一个类名、断点与组件。
+   硬口径：根字号 clamp(15px,4.2vw,17px)；正文 ≥14px；可点区 ≥44×44px；
+           无 hover-only 交互（:active 必须有反馈）；零图片标签、零外链资源、零内嵌二进制。 */
+
+*{box-sizing:border-box}
+:root{--blue:#1A5CFF;--ink:#0B1B33;--line:#DCE7FB;--bg:#F5F9FF;--deep:#061A3A;--deep-2:#0B3D91;
+  --muted:#5B6B85;--warn:#C2410C;--ok:#0E7C4A;--r:12px;--sh:0 6px 18px rgba(16, 42, 86, .07);--tap:44px}
+html{font-size:clamp(15px,4.2vw,17px);scroll-padding-top:56px}
+html,body{overflow-x:hidden;margin:0}
+body{padding-top:52px}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+body {
+  color: var(--ink);
+  background: #fff;
+  font: 15px/1.65 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+body.lock{overflow:hidden}
+a { color: inherit; text-decoration: none; }
+h1, h2, h3, h4, p, figure { margin: 0; }
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* 单列容器：手机上满宽，≥768 居中 680px（仍单列，不做 PC 双栏） */
+.m-wrap { width: 100%; max-width: 680px; margin: 0 auto; padding: 0 18px; }
+
+/* ============ 固定顶栏（52px，深蓝玻璃） ============ */
+.topbar {
+  position:fixed;top:0;height:52px;z-index:60;left:0;right:0;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 12px 0 14px;
+  background: linear-gradient(90deg, rgba(6, 26, 58, .96), rgba(11, 61, 145, .94));
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255, 255, 255, .10);
+  color: #fff; font-size: 15px; font-weight: 600;
+}
+.tb-brand { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap); }
+.tb-logo {
+  width: 26px; height: 26px; border-radius: 8px; font-style: normal; font-size: 14px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #1A5CFF, #00D4FF); color: #fff;
+}
+.tb-brand b { font-size: 15px; letter-spacing: .02em; }
+/* 36×36 的图形，padding 补足到 44×44 可点（content-box 保图形尺寸不被压小） */
+#navBtn {
+  width:36px;height:36px;padding:4px;box-sizing:content-box;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  border: 0; border-radius: 10px; background: rgba(255, 255, 255, .10); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#navBtn i { display: block; width: 18px; height: 2px; border-radius: 2px; background: #fff; }
+#navBtn:active { background: rgba(255, 255, 255, .26); transform: scale(.96); }
+
+/* ============ 右侧抽屉 + 遮罩 ============ */
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 80;
+  width: 78%; max-width: 340px;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 14px 14px calc(18px + env(safe-area-inset-bottom));
+  background: #fff; box-shadow: -18px 0 48px rgba(6, 26, 58, .22);
+  transform:translateX(100%);transition:transform 280ms ease;
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.drawer.open { transform: translateX(0); }
+.drawer-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.drawer-hd b { font-size: 15px; }
+.drawer-x {
+  width: var(--tap); height: var(--tap); flex: 0 0 44px; border: 1px solid var(--line);
+  border-radius: 10px; background: #fff; font-size: 20px; line-height: 1; cursor: pointer;
+}
+.drawer-x:active { background: var(--bg); }
+.drawer-nav { display: flex; flex-direction: column; }
+.drawer-nav a {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 48px; padding: 0 4px; border-bottom: 1px solid #EEF4FF;
+  font-size: 15px; color: var(--ink);
+}
+.drawer-nav a i { width: 6px; height: 6px; border-top: 2px solid #B9D0FA; border-right: 2px solid #B9D0FA; transform: rotate(45deg); }
+.drawer-nav a:active { background: var(--bg); }
+.drawer-cta { margin-top: 10px; }
+.drawer-mask {
+  position: fixed; inset: 0; z-index: 79; background: rgba(4, 18, 40, .52);
+  opacity: 0; pointer-events: none; transition: opacity 280ms ease;
+}
+.drawer-mask.open { opacity: 1; pointer-events: auto; }
+
+/* ============ 竖排 HERO（深蓝渐变 + 网格纹） ============ */
+.m-hero {
+  position: relative; overflow: hidden; color: #fff;
+  padding: 30px 0 34px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .055) 0 1px, transparent 1px 34px),
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 34px),
+    radial-gradient(120% 80% at 82% 6%, rgba(0, 176, 255, .30), transparent 62%),
+    linear-gradient(160deg, #061A3A 0%, #0B3D91 58%, #0A2C6B 100%);
+}
+.m-hero-grid {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(60% 42% at 50% 0%, rgba(0, 212, 255, .18), transparent 70%);
+}
+.m-hero-in { position: relative; display: flex; flex-direction: column; gap: 10px; }
+.m-badge {
+  align-self: flex-start; font-size: 12px; font-weight: 600; letter-spacing: .04em;
+  padding: 5px 10px; border-radius: 999px; color: #CFE4FF;
+  border: 1px solid rgba(140, 190, 255, .38); background: rgba(255, 255, 255, .08);
+}
+.m-hero h1 { font-size:clamp(26px,7.6vw,32px);line-height:1.25;font-weight: 700; letter-spacing: -.01em; }
+.m-slogan { font-size: 16px; font-weight: 600; color: #D8E8FF; }
+.m-triple { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.m-triple span {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: #E6F1FF;
+  padding: 4px 9px; border-radius: 8px; background: rgba(255, 255, 255, .10);
+}
+.m-triple span i { width: 5px; height: 5px; border-radius: 50%; background: #5CE1FF; }
+.m-desc { font-size: 14.5px; color: #C6DAF7; }
+.type-line {
+  min-height: 22px; font-size: 14px; color: #9FE0FF; font-weight: 600;
+  display: flex; align-items: center; gap: 2px;
+}
+.type-line .caret {
+  display: inline-block; width: 2px; height: 15px; background: #8FC2FF;
+  animation: m-blink 1s steps(1, end) infinite;
+}
+@keyframes m-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.m-cta { display: flex; gap: 10px; margin-top: 6px; }
+.m-cta .m-btn { flex: 1 1 0; }
+
+/* ============ 按钮（≥48px，:active 必有反馈） ============ */
+.m-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 18px; border: 0; border-radius: 10px; cursor: pointer;
+  font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center;
+  -webkit-tap-highlight-color: transparent; transition: transform .14s ease, background .14s ease;
+}
+.m-btn--pri {
+  color: #fff; background: linear-gradient(135deg, #1A5CFF, #00A0E9);
+  box-shadow: 0 8px 20px rgba(26, 92, 255, .30);
+}
+.m-btn--pri:active { transform: scale(.98); box-shadow: 0 3px 10px rgba(26, 92, 255, .34); }
+.m-btn--line { color: #fff; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .34); }
+.m-btn--line:active { background: rgba(255, 255, 255, .24); }
+.m-btn--ghost { color: var(--blue); background: #EEF4FF; border: 1px solid #C9DCFF; }
+.m-btn--ghost:active { background: #DCE9FF; }
+.m-btn--full { display: flex; width: 100%; }
+
+/* ============ 区块通用 ============ */
+.m-sec { padding:56px 0; }
+.m-sec--tint { background: var(--bg); }
+.m-sec-hd { display: flex; flex-direction: column; gap: 8px; margin-bottom: 22px; }
+.m-kicker {
+  align-self: flex-start; font-size: 12px; font-weight: 700; letter-spacing: .08em;
+  color: var(--blue); background: #EAF2FF; border-radius: 999px; padding: 4px 10px;
+}
+.m-sec h2 { font-size: 22px; line-height: 1.35; font-weight: 700; letter-spacing: -.01em; }
+.m-sub { font-size: 14px; color: var(--muted); }
+.m-card {
+  border:1px solid var(--line);border-radius:12px; background: #fff;
+  box-shadow: var(--sh); padding: 16px 15px;
+}
+.m-card h3 { font-size: 16px; line-height: 1.4; margin-bottom: 6px; }
+.m-card p { font-size: 14px; color: var(--muted); }
+.m-cards { display: flex; flex-direction: column; gap: 12px; }
+.m-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.m-grid .m-card { padding: 14px 13px; }
+.m-grid .m-card h3 { font-size: 15px; }
+
+/* 竖排时间轴 */
+.m-steps { list-style: none; margin: 0; padding: 0; position: relative; }
+.m-step { position: relative; display: flex; gap: 12px; padding: 0 0 20px 0; }
+.m-step:last-child { padding-bottom: 0; }
+.m-step::before {
+  content: ""; position: absolute; left: 15px; top: 30px; bottom: 2px;
+  width: 2px; background: linear-gradient(180deg, #B9D0FA, #E8F1FF);
+}
+.m-step:last-child::before { display: none; }
+.m-step-no {
+  position: relative; z-index: 1; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12.5px; font-weight: 700; color: #fff;
+  background: linear-gradient(135deg, #1A5CFF, #00A0E9);
+  box-shadow: 0 4px 10px rgba(26, 92, 255, .28);
+}
+.m-step-body { flex: 1 1 auto; min-width: 0; padding-top: 3px; }
+.m-step-body h3 { font-size: 15.5px; margin-bottom: 4px; }
+.m-step-body p { font-size: 14px; color: var(--muted); }
+.m-step-body .m-step-note { margin-top: 4px; font-size: 13px; color: #8A9BB8; }
+.m-note { margin-top: 6px; font-size: 13px; color: #8A9BB8; }
+
+/* 证据 / 对账行（label + value + note 三列折行） */
+.m-ev { display: flex; flex-direction: column; gap: 10px; }
+.m-ev-row {
+  display: grid; grid-template-columns: 1fr auto; gap: 4px 10px;
+  border: 1px solid var(--line); border-radius: 10px; background: #fff;
+  padding: 12px 13px; box-shadow: 0 2px 8px rgba(16, 42, 86, .05);
+}
+.m-ev-l { font-size: 15px; font-weight: 600; }
+.m-ev-v { font-size: 20px; font-weight: 700; color: var(--blue); line-height: 1.1; text-align: right; }
+.m-ev-n { grid-column: 1 / -1; font-size: 14px; color: var(--muted); }
+
+/* 折叠块：summary ≥48px，+/- 由伪元素画，展开 ≤240ms */
+details.fold {
+  border: 1px solid var(--line); border-radius: var(--r); background: #fff;
+  box-shadow: var(--sh); overflow: hidden;
+}
+details.fold + details.fold { margin-top: 12px; }
+/* 折叠卡自身定位：summary::after 的 +/− 标记必须相对本卡，否则会逃到视口右上角叠成一团 */
+details.fold { position: relative; }
+details.fold summary {
+  position: relative;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height:48px; padding: 0 44px 0 15px; cursor: pointer; list-style: none;
+  font-size: 15px; font-weight: 600;
+}
+details.fold summary::-webkit-details-marker { display: none; }
+details.fold summary::after {
+  content: "+"; position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  width: 24px; height: 24px; line-height: 22px; text-align: center; border-radius: 50%;
+  font-size: 18px; font-weight: 500; color: var(--blue); background: #EEF4FF;
+}
+details.fold[open] summary::after { content: "-"; }
+details.fold summary:active { background: #F7FAFF; }
+.fold-body { padding: 2px 15px 16px; font-size: 14px; color: var(--muted); animation: m-unfold 220ms ease; }
+@keyframes m-unfold { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* ============ 演示台（浅色通栏 + 单列假后台） ============ */
+#demo.sec--stage { background: var(--bg); padding: 56px 0 52px; }
+.stage-hd { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.stage-hd h2 { font-size: 22px; line-height: 1.35; }
+.stage-kicker { align-self: flex-start; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--blue); }
+.stage-tabs {
+  display: flex; gap: 8px; margin: 0 -18px 14px; padding: 2px 18px 4px;
+  overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.stage-tabs::-webkit-scrollbar { display: none; }
+.stage-tab {
+  flex: 0 0 auto; min-height:44px; padding: 0 16px; scroll-snap-align: start;
+  border: 1px solid #C9DCFF; border-radius: 999px; background: #fff; color: #23406B;
+  font-size: 14px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.stage-tab.on { color: #fff; border-color: transparent; background: linear-gradient(135deg, #1A5CFF, #00A0E9); box-shadow: 0 6px 14px rgba(26, 92, 255, .26); }
+.stage-tab:active { transform: scale(.97); }
+.stage-frame {
+  border: 1px solid var(--line); border-radius:12px; background: #fff;
+  box-shadow: 0 10px 30px rgba(16, 42, 86, .10); overflow: hidden;
+}
+.stage-bar {
+  display: flex; align-items: center; gap: 8px; min-height: 46px;
+  padding: 0 10px; border-bottom: 1px solid #EEF4FF; background: #FBFDFF;
+}
+.dots { display: inline-flex; gap: 4px; flex: 0 0 auto; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: #D7E3F7; }
+.dots i:first-child { background: #FF7A6B; }
+.dots i:nth-child(2) { background: #FFC24B; }
+.dots i:last-child { background: #47D18B; }
+.stage-url {
+  flex: 1 1 auto; min-width: 0; font-size: 12px; color: #7A8CAB;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.stage-tools { display: inline-flex; gap: 4px; flex: 0 0 auto; }
+.stage-tools button {
+  min-height: var(--tap); min-width: var(--tap); padding: 0 8px;
+  border: 1px solid var(--line); border-radius: 8px; background: #fff;
+  font-size: 12.5px; color: #23406B; cursor: pointer;
+}
+.stage-tools button:active { background: #EAF2FF; }
+.stage-body { padding: 12px; }
+.stage-panel { display: flex; flex-direction: column; gap: 10px; }
+.sv-crumb { font-size: 13px; color: #7A8CAB; }
+.sv-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.sv-acts b {
+  font-size: 12.5px; font-weight: 600; padding: 5px 9px; border-radius: 7px;
+  color: #23406B; background: #F1F6FF; border: 1px solid #E1EBFB;
+}
+.sv-acts b.pri { color: #fff; background: linear-gradient(135deg, #1A5CFF, #00A0E9); border-color: transparent; }
+.sv-kpi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sv-card {
+  border: 1px solid var(--line); border-radius: 10px; background: linear-gradient(180deg, #FFF, #F7FAFF);
+  padding: 11px 12px;
+}
+.sv-card span { display: block; font-size: 13px; color: #6B7E9E; }
+.sv-card b { display: block; font-size: 22px; line-height: 1.2; color: var(--ink); }
+.sv-card em { display: block; font-style: normal; font-size: 12px; color: #8A9BB8; }
+.sv-rows { display: flex; flex-direction: column; gap: 8px; }
+.sv-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px;
+  border: 1px solid #E7EFFB; border-radius: 10px; background: #fff; padding: 10px 11px;
+}
+.sv-row b { font-size: 14px; font-weight: 600; }
+.sv-row span { font-size: 14px; color: var(--muted); }
+.sv-tag {
+  margin-left: auto; font-style: normal; font-size: 12.5px; font-weight: 600;
+  padding: 2px 8px; border-radius: 999px; color: #0E5A36; background: #E6F7EE;
+}
+.sv-tag.warn { color: #9A3412; background: #FFEEDF; }
+.sv-path { display: flex; flex-wrap: wrap; gap: 6px; }
+.sv-path b {
+  font-size: 12.5px; font-weight: 600; padding: 4px 9px; border-radius: 7px;
+  color: #23406B; background: #F1F6FF; border: 1px solid #E1EBFB;
+}
+.sv-path b.pri { color: #fff; background: linear-gradient(135deg, #1A5CFF, #00A0E9); border-color: transparent; }
+.sv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sv-chip {
+  font-style: normal; font-size: 12.5px; color: #9A3412; padding: 3px 9px;
+  border-radius: 999px; background: #FFF4E8; border: 1px dashed #F3C79A;
+}
+.sv-foot {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px;
+  margin-top: 2px; padding: 8px 10px; border-radius: 8px; background: #F4F8FF;
+  font-size: 13px; color: #5B6B85;
+}
+.sv-foot b { color: var(--ink); }
+.stage-foot { padding: 10px 12px 12px; border-top: 1px solid #EEF4FF; background: #FBFDFF; }
+.prog { height:4px; border-radius: 2px; background: #E3EDFF; overflow: hidden; }
+.prog i { display: block; height: 100%; width: 0; border-radius: 2px; background: linear-gradient(90deg, #1A5CFF, #00A0E9); transition: width .3s ease; }
+.stage-count { display: block; margin-top: 6px; font-size: 13px; color: #6B7E9E; }
+
+/* ============ 智能体两卡 ============ */
+.m-agents { display: flex; flex-direction: column; gap: 12px; }
+.m-agent {
+  border: 1px solid #C9DCFF; border-radius: var(--r); background: linear-gradient(180deg, #F7FAFF, #FFF);
+  box-shadow: var(--sh); padding: 16px 15px;
+}
+.m-agent h3 { font-size: 16px; margin-bottom: 6px; display: flex; gap: 8px; align-items: center; }
+.m-agent h3 i {
+  font-style: normal; font-size: 11px; font-weight: 700; color: #fff; padding: 3px 7px;
+  border-radius: 6px; background: linear-gradient(135deg, #1A5CFF, #00D4FF);
+}
+.m-agent p { font-size: 14px; color: var(--muted); }
+.m-agent .m-agent-audit { margin-top: 8px; font-size: 14px; color: #23406B; }
+
+/* ============ 号召区 + 页脚 + 固定底条 ============ */
+.cta {
+  padding: 44px 0 40px; color: #fff;
+  background:
+    radial-gradient(90% 70% at 10% 0%, rgba(0, 212, 255, .22), transparent 60%),
+    linear-gradient(150deg, #061A3A, #0B3D91 70%, #0A2C6B);
+}
+.cta h2 { font-size: 22px; line-height: 1.35; margin-bottom: 8px; }
+.cta p { font-size: 14px; color: #C6DAF7; margin-bottom: 6px; }
+.cta .cta-note { font-size: 13px; color: #93B4DE; }
+.cta .m-btn { margin-top: 16px; }
+.cta-link { display: flex; align-items: center; justify-content: center; min-height: var(--tap); margin-top: 6px; font-size: 14px; color: #CFE4FF; }
+.cta-link:active { opacity: .72; }
+.m-foot { padding: 24px 0 26px; background: #F7FAFF; border-top: 1px solid var(--line); }
+.m-foot p { font-size:12.5px;color:#5B6B85;line-height: 1.8; text-align: center; }
+.m-foot .m-foot-brand b { color: #41526E; font-weight: 600; }
+.m-foot .m-foot-brand i { font-style: normal; color: #7C8CA6; }
+.m-foot a { color: #5B6B85; text-decoration: underline; text-underline-offset: 2px; }
+.m-bar {
+  position:fixed;bottom:0;height:64px;left:0;right:0;z-index:70;
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 14px;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: rgba(255, 255, 255, .96);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 20px rgba(16, 42, 86, .08);
+}
+.m-bar .m-btn { flex: 0 0 60%; width:60%; }
+.m-bar .m-bar-link {
+  flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center;
+  min-height: var(--tap); font-size: 14px; font-weight: 600; color: #23406B;
+}
+.m-bar .m-bar-link:active { color: var(--blue); }
+
+/* ============ 申请体验模态 ============ */
+.m-modal {
+  position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.m-modal-mask { position: absolute; inset: 0; background: rgba(4, 18, 40, .58); }
+.m-modal-card {
+  position: relative; z-index: 1; width: 100%; max-width: 420px; max-height: 88vh; overflow-y: auto;
+  background: #fff; border-radius: 14px; box-shadow: 0 24px 60px rgba(4, 18, 40, .34);
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+}
+.m-modal-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.m-modal-hd b { font-size: 17px; }
+.m-modal-x {
+  width: var(--tap); height: var(--tap); flex: 0 0 44px; border: 1px solid var(--line);
+  border-radius: 10px; background: #fff; font-size: 22px; line-height: 1; cursor: pointer;
+}
+.m-modal-x:active { background: var(--bg); }
+.m-field { display: block; margin-bottom: 12px; }
+.m-field span { display: block; font-size: 13.5px; font-weight: 600; color: #23406B; margin-bottom: 6px; }
+.m-field span em { font-style: normal; color: var(--warn); margin-left: 2px; }
+.m-field input, .m-field select, .m-field textarea {
+  width: 100%; min-height: var(--tap); padding: 0 12px; border: 1px solid var(--line);
+  border-radius: 10px; background: #FBFDFF; color: var(--ink); font-size: 16px; line-height: 1.4;
+  -webkit-appearance: none; appearance: none;
+}
+.m-field select {
+  background-image: linear-gradient(45deg, transparent 50%, #7A8CAB 50%), linear-gradient(135deg, #7A8CAB 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+}
+.m-field textarea { padding: 11px 12px; min-height: 92px; resize: vertical; }
+.m-field input:focus, .m-field select:focus, .m-field textarea:focus { border-color: #9BBBFA; background: #fff; outline: none; }
+.m-form-err { font-size: 14px; color: var(--warn); margin: 0 0 10px; }
+.m-form-ok { font-size: 14px; color: var(--ok); margin: 0 0 10px; }
+.m-modal-ft { display: flex; gap: 10px; margin-top: 4px; }
+.m-modal-ft .m-btn { flex: 1 1 0; }
+.m-modal-ft .m-btn--line { color: #23406B; background: #fff; border: 1px solid var(--line); }
+.m-modal-ft .m-btn--line:active { background: var(--bg); }
+
+/* 返回顶部：出现时不与 .m-bar 重叠（底距 = 64px 底条 + 安全区 + 间距） */
+.to-top {
+  position: fixed; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 65;
+  width: var(--tap); height: var(--tap); display: none; align-items: center; justify-content: center;
+  border: 1px solid var(--line); border-radius: 50%; background: #fff; color: var(--blue);
+  font-size: 18px; box-shadow: 0 6px 18px rgba(16, 42, 86, .16); cursor: pointer;
+}
+.to-top.on { display: inline-flex; }
+.to-top:active { background: #EAF2FF; }
+
+/* ============ 平板：容器居中 680px，仍单列（不做 PC 双栏） ============ */
+@media (min-width: 768px) {
+  .m-wrap { max-width: 680px; padding: 0 24px; }
+  .m-hero { padding: 40px 0 44px; }
+  .stage-tabs { margin: 0 0 16px; padding: 2px 0 4px; }
+  .m-sec, #demo.sec--stage { padding: 64px 0; }
+  .m-cards { gap: 14px; }
+  .m-modal-card { max-width: 440px; }
+  .to-top { right: calc(50% - 340px + 12px); }
+}
+
+/* ============ 减弱动效：关动画，保手动可用 ============ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
+  .type-line .caret { animation: none !important; opacity: 1; }
+}
+/* ==========================================================================
+   宣传落地页 v3 组件（六区块 / 六卡 / AI 工作台 / 产品架构 / 页签 / 案例）
+   只在 body[data-landing-version="v3"] 下生效，v2 页面零影响。
+   ========================================================================== */
+
+/* ---------- HERO 下方六卡（压住 HERO 下沿） ---------- */
+.hero{padding-bottom:0;}
+.hero-cards{position:relative;z-index:20;display:grid;grid-template-columns:repeat(6,1fr);gap:14px;
+  max-width:1200px;margin:-54px auto 0;padding:0 40px;}
+.hero-cards .hc{display:flex;flex-direction:column;gap:6px;background:#fff;border-radius:10px;
+  padding:16px 16px 18px;box-shadow:0 10px 28px rgba(10,31,68,.14);text-decoration:none;
+  transition:transform .2s,box-shadow .2s;}
+.hero-cards .hc::before{content:"";width:22px;height:22px;border-radius:6px;
+  background:linear-gradient(135deg,#1A5CFF,#00D4FF);}
+.hero-cards .hc b{font-size:16px;color:#0F172A;}
+.hero-cards .hc span{font-size:12.5px;line-height:1.5;color:#5A6C8C;}
+.hero-cards .hc:hover{transform:translateY(-4px);box-shadow:0 16px 36px rgba(10,31,68,.2);}
+@media (max-width:1100px){
+  .hero-cards{display:flex;overflow-x:auto;gap:10px;padding:0 20px;margin-top:-40px;
+    scrollbar-width:thin;-webkit-overflow-scrolling:touch;}
+  .hero-cards .hc{flex:0 0 150px;}
+}
+
+/* ---------- HERO 右列：AI 工作台模拟窗（PC 沿用白窗契约类名；手机版用 .m-wb） ---------- */
+.wb-window .mock-body{grid-template-columns:104px 1fr;}
+.wb-window .mock-side-item.on{background:#E6F0FF;color:#1A5CFF;font-weight:600;}
+.wb-tabs .mock-tab{font-size:12px;}
+.wb-window .mock-main{padding:14px;min-height:300px;}
+.wb-screen{display:flex;flex-direction:column;gap:10px;}
+.wb-screen[hidden]{display:none;}
+.wb-who{font-size:11.5px;color:#7B8CA8;letter-spacing:.02em;}
+.wb-screen .tool-card span{color:#7B8CA8;}
+.wb-screen .tool-card b{color:#0A1F44;}
+.wb-note{font-size:11.5px;color:#8A4B00;background:#FFF6EC;border:1px solid #FFE0BF;border-radius:8px;
+  padding:6px 9px;line-height:1.5;}
+@media (prefers-reduced-motion:reduce){.hero-cards .hc{transition:none;}}
+
+/* ---------- 产品架构 ---------- */
+.sec--arch{position:relative;}
+.arch-tabs{margin:0 auto 22px;}
+.tabs-h{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;}
+.tab-h{height:44px;padding:0 22px;border-radius:999px;border:1px solid #DCE7FB;background:#EFF4FF;
+  color:#3D4E68;font-size:15px;cursor:pointer;transition:.18s;}
+.tab-h:hover{background:#E5EEFF;}
+.tab-h[aria-selected="true"]{background:#1A5CFF;border-color:#1A5CFF;color:#fff;font-weight:600;
+  box-shadow:0 6px 14px rgba(26,92,255,.24);}
+.arch-panel[hidden]{display:none;}
+.arch-diagram{display:flex;flex-direction:column;gap:12px;background:#F8FBFF;border:1px solid #E3ECFF;
+  border-radius:12px;padding:20px;}
+.arch-layer{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:start;
+  background:#fff;border:1px solid #E8F0FD;border-radius:10px;padding:14px 16px;}
+.arch-tag{font-size:12.5px;font-weight:700;color:#1A5CFF;background:#EAF1FF;border-radius:6px;
+  padding:6px 8px;text-align:center;line-height:1.4;}
+.arch-chips{display:flex;flex-wrap:wrap;gap:8px;}
+.arch-chip{font-size:13px;color:#2A4A7F;background:#F2F7FF;border:1px solid #E1EBFB;border-radius:999px;
+  padding:5px 12px;line-height:1.4;}
+.arch-mid{grid-template-columns:1fr 1.6fr 1fr;}
+.arch-col{min-width:0;}
+.arch-col b{display:block;font-size:13px;color:#0F172A;margin-bottom:8px;}
+.arch-col .arch-chip{font-size:12.5px;}
+.arch-core .mod{border:1px solid #E3ECFF;border-radius:8px;padding:8px 10px;margin-bottom:8px;background:#FBFDFF;}
+.arch-core .mod b{font-size:12.5px;color:#12233F;margin-bottom:4px;}
+.arch-core .mod span{font-size:11.5px;color:#5A6C8C;line-height:1.5;}
+.arch-stats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;}
+.arch-stats li{font-size:12.5px;color:#3D4E68;background:#F8FAFF;border-left:3px solid #1A5CFF;
+  border-radius:4px;padding:6px 9px;}
+.arch-platforms{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;background:transparent;
+  border:0;padding:0;}
+.pf-card{background:#fff;border:1px solid #E3ECFF;border-radius:10px;padding:14px 16px;
+  box-shadow:0 6px 18px rgba(59,81,124,.06);}
+.pf-card h4{margin:0 0 4px;font-size:15px;color:#0F172A;}
+.pf-card p{margin:0 0 10px;font-size:12px;color:#7B8CA8;line-height:1.5;}
+.pf-card .arch-chips{gap:6px;}
+.pf-card .arch-chip{font-size:11.5px;padding:4px 9px;}
+.value-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.value-card{background:#fff;border:1px solid #E8F0FD;border-radius:10px;padding:20px;
+  box-shadow:0 6px 18px rgba(59,81,124,.06);}
+.value-card i{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;
+  border-radius:8px;background:#EAF1FF;color:#1A5CFF;font-style:normal;font-size:13px;font-weight:700;
+  margin-bottom:10px;}
+.value-card b{display:block;font-size:16px;color:#0F172A;margin-bottom:6px;}
+.value-card p{margin:0;font-size:13px;line-height:1.6;color:#565E6D;}
+.lifecycle{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+.lc-step{position:relative;background:#fff;border:1px solid #E8F0FD;border-radius:10px;padding:16px 16px 18px;
+  box-shadow:0 6px 18px rgba(59,81,124,.06);}
+.lc-step em{font-style:normal;font-size:12px;font-weight:700;color:#1A5CFF;}
+.lc-step b{display:block;font-size:14.5px;color:#0F172A;margin:6px 0 4px;}
+.lc-step p{margin:0;font-size:12.5px;line-height:1.55;color:#5A6C8C;}
+.lc-step::after{content:"";position:absolute;right:-9px;top:50%;width:8px;height:2px;background:#C7D8FA;}
+.lc-step:nth-child(4n)::after,.lc-step:last-child::after{display:none;}
+
+/* ---------- 产品功能：横向页签 ---------- */
+.feat-tabs{margin:0 auto 24px;}
+.feat-panel[hidden]{display:none;}
+.feat-panel{display:grid;grid-template-columns:1.15fr .85fr;gap:28px;align-items:start;}
+.feat-copy h3{margin:0 0 8px;font-size:24px;line-height:1.35;color:#0F172A;}
+.feat-copy>p{margin:0 0 18px;font-size:14.5px;line-height:1.7;color:#565E6D;}
+.feat-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.feat-cards .card{padding:16px 18px;box-shadow:0 4px 10px #E9EEFA;}
+.feat-cards .card h4{margin:0 0 6px;font-size:15px;color:#0F172A;}
+.feat-cards .card p{margin:0;font-size:12.5px;line-height:1.55;color:#5A6C8C;}
+
+/* ---------- 纵向页签（产品亮点 / 客户案例） ---------- */
+.tabs-v{display:grid;grid-template-columns:280px 1fr;gap:28px;align-items:start;}
+.vt-list{display:flex;flex-direction:column;gap:10px;}
+.vt-btn{text-align:left;border:1px solid #E3ECFF;background:#F8FBFF;border-radius:10px;padding:14px 16px;
+  cursor:pointer;transition:.18s;}
+.vt-btn b{display:block;font-size:15px;color:#0F172A;margin-bottom:4px;}
+.vt-btn span{font-size:12.5px;color:#7B8CA8;line-height:1.5;}
+.vt-btn:hover{background:#EFF4FF;}
+.vt-btn[aria-selected="true"]{background:#fff;border-color:#F0B27A;box-shadow:0 10px 24px rgba(15,23,42,.08);}
+.vt-btn[aria-selected="true"] b{color:#C2410C;}
+.vt-body{background:#fff;border:1px solid #E8F0FD;border-radius:12px;padding:26px 28px;
+  box-shadow:0 10px 30px rgba(59,81,124,.08);min-height:300px;}
+.vt-panel[hidden]{display:none;}
+.vt-panel h3{margin:0 0 8px;font-size:22px;line-height:1.35;color:#0F172A;}
+.vt-panel>p{margin:0 0 16px;font-size:14px;line-height:1.7;color:#4B5A70;}
+.vt-points{list-style:none;margin:0 0 14px;padding:0;}
+.vt-points li{position:relative;padding-left:20px;font-size:13px;line-height:1.7;color:#3D4E68;}
+.vt-points li::before{content:"";position:absolute;left:0;top:9px;width:7px;height:7px;border-radius:50%;
+  background:#1A5CFF;}
+.vt-metric{display:inline-flex;align-items:baseline;gap:6px;font-size:13px;color:#7B8CA8;
+  background:#F5F9FF;border-radius:8px;padding:8px 12px;}
+.vt-metric b{font-size:22px;color:#1A5CFF;font-variant-numeric:tabular-nums;}
+.case-tags{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.case-tags div{background:#F8FBFF;border:1px solid #E8F0FD;border-radius:8px;padding:10px 12px;
+  font-size:12.5px;line-height:1.55;color:#3D4E68;}
+.case-tags b{display:block;font-size:12px;color:#1A5CFF;margin-bottom:3px;}
+
+/* ---------- 常见咨询 ---------- */
+.sec--faq{background:#fff;}
+.faq-list{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+.faq-item{border:1px solid #E3ECFF;border-radius:10px;background:#F8FBFF;padding:0 18px;}
+.faq-item[open]{background:#fff;box-shadow:0 8px 22px rgba(59,81,124,.08);}
+.faq-item summary{cursor:pointer;list-style:none;padding:16px 0;font-size:15.5px;font-weight:600;color:#0F172A;
+  display:flex;justify-content:space-between;gap:12px;align-items:center;}
+.faq-item summary::-webkit-details-marker{display:none;}
+.faq-item summary::after{content:"+";font-size:20px;color:#1A5CFF;font-weight:400;line-height:1;}
+.faq-item[open] summary::after{content:"−";}
+.faq-item p{margin:0 0 16px;font-size:13.5px;line-height:1.75;color:#4B5A70;}
+
+@media (max-width:1100px){
+  .feat-panel{grid-template-columns:1fr;}
+  .tabs-v{grid-template-columns:1fr;}
+  .vt-list{flex-direction:row;overflow-x:auto;padding-bottom:6px;}
+  .vt-btn{flex:0 0 200px;}
+  .value-grid{grid-template-columns:1fr 1fr;}
+  .lifecycle{grid-template-columns:1fr 1fr;}
+  .arch-mid{grid-template-columns:1fr;}
+  .arch-platforms{grid-template-columns:1fr;}
+}
+
+/* ==========================================================================
+   手机版（m- 前缀，只在 index_m.html 出现）
+   ========================================================================== */
+.m-hero{padding-bottom:64px;}
+.m-hero .m-hero-actions,.m-hero .m-cta{margin-bottom:0;}
+.m-wb-tabs{display:flex;gap:6px;margin-bottom:8px;}
+.m-wb-tab{flex:1;border:1px solid #DCE7FB;background:#EFF4FF;color:#3D4E68;border-radius:999px;padding:6px 4px;font-size:12px;}
+.m-wb-tab.on{background:#1A5CFF;border-color:#1A5CFF;color:#fff;font-weight:600;}
+.m-wb[hidden]{display:none;}
+.m-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:-34px 16px 0;position:relative;z-index:20;}
+.m-cards a{background:#fff;border-radius:12px;padding:12px 12px 14px;box-shadow:0 8px 22px rgba(10,31,68,.12);
+  text-decoration:none;color:#0F172A;font-size:13.5px;font-weight:600;display:flex;flex-direction:column;gap:4px;}
+.m-cards a::before{content:"";width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,#1A5CFF,#00D4FF);}
+.m-cards a span{font-weight:400;font-size:11.5px;color:#7B8CA8;line-height:1.45;}
+.m-wb{margin:16px 16px 0;background:#fff;border-radius:14px;box-shadow:0 10px 26px rgba(10,31,68,.12);padding:14px;}
+.m-wb h4{margin:0 0 10px;font-size:13px;color:#0A1F44;display:flex;align-items:center;gap:6px;}
+.m-wb h4 i{width:8px;height:8px;border-radius:50%;background:#28C840;font-style:normal;}
+.m-wb .chat{font-size:12px;line-height:1.55;border-radius:9px;padding:8px 10px;margin-bottom:8px;}
+.m-wb .u{background:#1A5CFF;color:#fff;margin-left:auto;max-width:82%;}
+.m-wb .b{background:#F1F5FF;color:#22304A;}
+.m-wb .tools{display:flex;gap:6px;margin-bottom:8px;}
+.m-wb .tools b{flex:1;text-align:center;font-size:11px;font-weight:500;background:#F8FAFF;border:1px solid #E3ECFF;
+  border-radius:8px;padding:6px 4px;color:#3D4E68;}
+.m-wb .ok{display:flex;justify-content:space-between;align-items:center;background:#FFF6EC;border:1px solid #FFE0BF;
+  color:#8A4B00;border-radius:8px;padding:7px 10px;font-size:11.5px;}
+.m-wb .ok b{background:#FF8A3D;color:#fff;border-radius:5px;padding:2px 8px;font-size:11px;}
+.m-sec--arch .m-tabs,.m-sec--feat .m-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:14px;
+  scrollbar-width:none;}
+.m-sec--arch .m-tabs::-webkit-scrollbar,.m-sec--feat .m-tabs::-webkit-scrollbar{display:none;}
+.m-tab{flex:0 0 auto;border:1px solid #DCE7FB;background:#EFF4FF;color:#3D4E68;border-radius:999px;
+  padding:8px 14px;font-size:13px;}
+.m-tab[aria-selected="true"]{background:#1A5CFF;border-color:#1A5CFF;color:#fff;font-weight:600;}
+.m-arch-part{background:#fff;border:1px solid #E8F0FD;border-radius:12px;padding:14px;margin-bottom:10px;}
+.m-arch-part>b{display:block;font-size:13px;color:#1A5CFF;margin-bottom:8px;}
+.m-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.m-chips span{font-size:12px;color:#2A4A7F;background:#F2F7FF;border:1px solid #E1EBFB;border-radius:999px;
+  padding:4px 9px;}
+.m-pf{background:#FBFDFF;border:1px solid #E3ECFF;border-radius:10px;padding:12px;margin-bottom:8px;}
+.m-pf b{font-size:13px;color:#0F172A;}
+.m-pf p{margin:4px 0 8px;font-size:11.5px;color:#7B8CA8;line-height:1.5;}
+.m-value{display:grid;grid-template-columns:1fr;gap:8px;}
+.m-value div{background:#fff;border:1px solid #E8F0FD;border-radius:10px;padding:12px 14px;}
+.m-value b{display:block;font-size:13.5px;color:#0F172A;margin-bottom:3px;}
+.m-value span{font-size:12px;line-height:1.55;color:#5A6C8C;}
+.m-flow{display:grid;grid-template-columns:1fr;gap:8px;}
+.m-flow div{display:flex;gap:10px;background:#fff;border:1px solid #E8F0FD;border-radius:10px;padding:10px 12px;}
+.m-flow em{font-style:normal;font-size:12px;font-weight:700;color:#1A5CFF;flex:0 0 22px;}
+.m-flow b{font-size:13px;color:#0F172A;display:block;margin-bottom:2px;}
+.m-flow span{font-size:12px;color:#5A6C8C;line-height:1.5;}
+.m-faq details{background:#F8FBFF;border:1px solid #E3ECFF;border-radius:10px;margin-bottom:8px;padding:0 14px;}
+.m-faq details[open]{background:#fff;}
+.m-faq summary{cursor:pointer;list-style:none;padding:13px 0;font-size:14px;font-weight:600;color:#0F172A;}
+.m-faq summary::-webkit-details-marker{display:none;}
+.m-faq p{margin:0 0 12px;font-size:12.5px;line-height:1.7;color:#4B5A70;}
+.m-case-tags{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
+.m-case-tags div{background:#F8FBFF;border:1px solid #E8F0FD;border-radius:8px;padding:8px 10px;
+  font-size:11.5px;line-height:1.5;color:#3D4E68;}
+.m-case-tags b{display:block;font-size:11px;color:#1A5CFF;margin-bottom:2px;}
+
+.feat-visual .shot{aspect-ratio:auto;min-height:300px;}
+.shot-li{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px dashed #EDF2FA;font-size:11.5px;line-height:1.45;color:#4B5A70;}
+.shot-li i{flex:none;width:22px;height:9px;border-radius:3px;background:#DCE9FF;margin-top:3px;}
+.shot-li span{min-width:0;}
+
+.m-head{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;}
+.m-head h2{font-size:22px;line-height:1.35;font-weight:700;color:#0F172A;margin:0;overflow-wrap:anywhere;}
+.m-head p{margin:0;font-size:13px;line-height:1.6;color:#5A6C8C;}
+.m-sec{overflow-x:clip;}
+
+.m-sec--feat .m-desc,.m-sec--arch .m-desc,.m-sec .m-feat-panel .m-desc{color:#4B5A70;font-size:13.5px;line-height:1.7;}
+.m-feat-panel .m-desc{margin:0 0 12px;}
+
+/* ==========================================================================
+   v3.1 修正：六卡独立区 / 功能架构表格 / 业务全流程环形 / 统一模板
+   ========================================================================== */
+
+/* 六卡独立成段，不再压 hero */
+.sec--cards{padding:32px 0 36px;background:#fff;border-bottom:1px solid #EFF3FB;}
+.hero-cards{margin:0;padding:0;grid-template-columns:repeat(6,1fr);gap:14px;}
+.hero-cards .hc{padding:16px 16px 18px;gap:8px;box-shadow:0 6px 18px rgba(59,81,124,.08);border:1px solid #E8F0FD;}
+.hero-cards .hc::before{display:none;}
+.hero-cards .hc b{display:flex;align-items:center;gap:8px;font-size:16px;color:#0F172A;font-weight:700;}
+.hero-cards .hc b i{flex:none;width:22px;height:22px;border-radius:6px;
+  background:linear-gradient(135deg,#1A5CFF,#00D4FF);}
+.hero-cards .hc span{font-size:12.5px;line-height:1.5;color:#5A6C8C;}
+
+/* ---------- 功能架构：参考页表格版式 ---------- */
+.ar-board{display:grid;grid-template-columns:84px 1fr;grid-template-rows:auto 1fr auto;gap:10px;
+  background:#F7FAFF;border:1px solid #E3ECFF;border-radius:8px;padding:12px;}
+.ar-label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  color:#fff;border-radius:4px;font-size:14px;font-weight:700;line-height:1.25;text-align:center;}
+.ar-l1{background:#7EB2F2;}.ar-l2{background:#2F6FD0;}.ar-l3{background:#2B3A55;}
+.ar-row1,.ar-row2{display:flex;flex-direction:column;gap:8px;min-width:0;}
+.ar-banner{background:#EAF4FF;border:1px solid #CFE3FA;border-radius:4px;text-align:center;padding:6px;
+  font-size:14px;color:#2C3E57;font-weight:600;}
+.ar-roles{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.ar-role{flex:1;min-width:110px;text-align:center;border:1px solid #CFE3FA;background:#fff;border-radius:4px;
+  padding:8px 6px;font-size:13px;color:#22304A;}
+.ar-arrow{color:#9DB8DC;font-size:13px;}
+.ar-cols{display:grid;grid-template-columns:1fr 2.3fr 1fr .95fr;gap:10px;align-items:start;}
+.ar-col{border:1px solid #D9E6F7;border-radius:4px;background:#F2F8FF;padding:8px;
+  display:flex;flex-direction:column;gap:6px;min-width:0;}
+.ar-col-hd{font-size:13px;color:#2C3E57;text-align:center;background:#DCEBFF;border-radius:3px;
+  padding:5px 4px;font-weight:600;display:block;}
+.ar-green{background:#3AAE7E;color:#fff;border-radius:3px;padding:5px 4px;text-align:center;font-size:12.5px;}
+.ar-mods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:transparent;border:0;padding:0;height:348px;overflow-y:hidden;}
+.ar-mod{border:1px solid #D9E6F7;background:#F2F8FF;border-radius:4px;padding:7px;min-width:0;}
+.ar-mod-hd{display:block;background:#DCEBFF;color:#2C3E57;text-align:center;font-size:13px;
+  border-radius:3px;padding:5px;margin-bottom:6px;font-weight:600;}
+.ar-item{display:block;background:#fff;border:1px solid #DCE7F6;border-radius:3px;text-align:center;
+  font-size:12.5px;color:#33415C;padding:6px 4px;margin-bottom:5px;height:35px;overflow-y:hidden;}
+.ar-item:last-child{margin-bottom:0;}
+.ar-util{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.ar-util-hd{background:#DCEBFF;border-radius:3px;padding:5px 8px;font-size:12.5px;color:#2C3E57;font-weight:600;}
+.ar-pill{background:#EAF4FF;border:1px solid #CFE3FA;border-radius:3px;padding:5px 10px;font-size:12.5px;color:#33415C;}
+.ar-row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.ar-pf{border:1px solid #D9E6F7;border-radius:4px;background:#F2F8FF;padding:8px;min-width:0;}
+.ar-pf-hd{background:#DCEBFF;border-radius:3px;text-align:center;padding:5px;font-size:13px;
+  font-weight:600;color:#2C3E57;margin-bottom:6px;}
+.ar-pf-items{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;}
+.ar-pf-items .ar-item{margin:0;font-size:11.5px;padding:5px 3px;}
+.ar-pf-note{font-size:11.5px;color:#6B7FA8;margin-top:6px;text-align:center;}
+
+/* ---------- 业务全流程：参考页环形 ---------- */
+.lf-wrap{display:grid;grid-template-columns:170px 1fr 170px;gap:8px;align-items:center;
+  background:#fff;border:1px solid #EDF3FE;border-radius:10px;padding:18px 10px;}
+.lf-left{display:flex;flex-direction:column;gap:12px;align-items:center;position:relative;}
+.lf-tech{width:96px;height:96px;border-radius:50%;background:#3E7BFA;color:#fff;font-size:13px;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(62,123,250,.25);}
+.lf-ar{position:absolute;right:-14px;top:50%;width:0;height:0;border-left:14px solid #4D8DF6;
+  border-top:9px solid transparent;border-bottom:9px solid transparent;transform:translateY(-50%);}
+.lf-ar.right{position:static;transform:none;align-self:center;}
+.lf-mid{position:relative;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  gap:4px;min-height:430px;}
+.lf-center{grid-area:2/2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  width:132px;height:132px;border-radius:50%;background:linear-gradient(135deg,#1A5CFF,#4D8DF6);color:#fff;
+  justify-self:center;align-self:center;box-shadow:0 12px 28px rgba(26,92,255,.28);}
+.lf-center b{font-size:15px;}.lf-center em{font-style:normal;font-size:11px;opacity:.85;}
+.lf-node{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;}
+.lf-node b{font-size:12.5px;font-weight:600;text-align:center;}
+.lf-ico{width:64px;height:64px;border-radius:50%;background:#EAF1FF;position:relative;flex:none;}
+.lf-ico::before,.lf-ico::after{content:"";position:absolute;bottom:18px;width:7px;border-radius:2px 2px 0 0;background:#2F6FD0;}
+.lf-ico::before{left:20px;height:14px;box-shadow:11px -6px 0 #2F6FD0,22px -12px 0 #2F6FD0;}
+.lf-ico.big{width:44px;height:44px;background:rgba(255,255,255,.22);}
+.lf-ico.big::before,.lf-ico.big::after{background:#fff;bottom:12px;}
+.lf-ico.big::before{left:13px;height:10px;box-shadow:8px -4px 0 #fff,16px -8px 0 #fff;}
+.lf-node.n1{grid-area:1/2;}.lf-node.n2{grid-area:1/3;}.lf-node.n3{grid-area:2/3;}
+.lf-node.n4{grid-area:3/3;}.lf-node.n5{grid-area:3/2;}.lf-node.n6{grid-area:3/1;}
+.lf-node.n7{grid-area:2/1;}.lf-node.n8{grid-area:1/1;}
+.lf-right{display:flex;flex-direction:column;gap:9px;align-items:center;position:relative;}
+.lf-right::before{content:"";position:absolute;left:-16px;top:50%;width:0;height:0;border-left:14px solid #4D8DF6;
+  border-top:9px solid transparent;border-bottom:9px solid transparent;transform:translateY(-50%);}
+.lf-pill{width:120px;text-align:center;background:#1A5CFF;color:#fff;border-radius:999px;padding:8px 6px;
+  font-size:12.5px;box-shadow:0 6px 14px rgba(26,92,255,.22);}
+
+/* 手机：六卡独立段 + 表格版式简化 */
+.m-sec--cards{padding:20px 0 22px;background:#fff;border-bottom:1px solid #EFF3FB;}
+.m-cards{margin:0;grid-template-columns:1fr 1fr;gap:10px;position:static;}
+.m-cards a{box-shadow:0 4px 14px rgba(59,81,124,.08);border:1px solid #E8F0FD;}
+.m-cards a::before{display:none;}
+.m-cards b{display:flex;align-items:center;gap:7px;font-size:13.5px;}
+.m-cards b i{flex:none;width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,#1A5CFF,#00D4FF);}
+.m-cards span{font-size:11.5px;color:#7B8CA8;line-height:1.45;}
+
+/* 侧栏两列，压缩中区高度；表头跨列 */
+.ar-side{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start;}
+.ar-side .ar-col-hd{grid-column:1/-1;}
+.ar-util{align-self:start;}
+
+/* 手机流程条：只外层卡片有边框 */
+.m-flow > div{display:flex;gap:10px;background:#fff;border:1px solid #E8F0FD;border-radius:10px;padding:12px 14px;}
+.m-flow > div > div{background:transparent;border:0;border-radius:0;padding:0;display:block;min-width:0;}
+.m-flow em{flex:0 0 24px;}
+
+/* 区块头收敛：架构去掉头部；功能只留标题；优势/案例/咨询固定标题 */
+.sec-head--solo{display:block;text-align:center;margin-bottom:30px;}
+.sec-head--solo .sec-title{margin:0;}
+.sec--arch{padding-top:56px;}
+.sec--features{padding-top:56px;}
+.sec--features .sec-head--solo{margin-bottom:24px;}
+.sec--highlights,.sec--cases,.sec--faq{padding-top:72px;}
+.m-sec--arch .m-head{margin-bottom:12px;}
+.m-sec--feat .m-head{margin-bottom:14px;}
+.sec-head--solo .sec-title{text-align:center;}
+
+/* v3.3 间距与中部区域收敛 */
+.sec--stage{padding-top:44px;}
+.sec--arch{padding-top:28px;}
+.arch-tabs{margin:0 auto 24px;}
+.sec--features{padding-top:48px;}
+.sec--highlights{padding-top:26px;}
+.sec--cases{padding-top:64px;}
+.sec--faq{padding-top:26px;}
+.sec-head--solo{margin-bottom:26px;}
+.ar-mid{border:1px solid #D9E6F7;background:#F2F8FF;border-radius:4px;padding:8px;
+  display:flex;flex-direction:column;gap:8px;}
+.ar-mid .ar-col{background:#fff;}
+.ar-util{padding-top:2px;}
+
+/* v3.4 中部左右结构：左侧 基础数据/模块/统计 + 底部提醒行；右侧 数字化组件/系统接口 */
+.ar-mid{display:grid;grid-template-columns:1fr 232px;gap:10px;align-items:stretch;
+  border:0;background:transparent;padding:0;}
+.ar-main{border:1px solid #D9E6F7;background:#fff;border-radius:4px;padding:8px;
+  display:flex;flex-direction:column;gap:8px;min-width:0;}
+.ar-main .ar-cols{grid-template-columns:1fr 2.3fr 1fr;}
+.ar-main .ar-col{background:#F2F8FF;}
+.ar-util{margin-top:auto;border-top:1px dashed #DCE7F6;padding-top:8px;}
+.ar-side{border:1px solid #D9E6F7;background:#F2F8FF;border-radius:4px;padding:8px;
+  display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start;}
+
+/* 提醒行单行不折行 */
+.ar-util{gap:4px;flex-wrap:nowrap;}
+.ar-util .ar-pill{padding:4px 7px;font-size:12px;white-space:nowrap;}
+.ar-util .ar-util-hd{padding:4px 7px;font-size:12px;white-space:nowrap;}
+
+/* 提醒行左右铺满 */
+.ar-util{display:flex;flex-wrap:nowrap;gap:10px;align-items:center;}
+.ar-util .ar-pill,.ar-util .ar-util-hd{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;
+  padding:6px 8px;font-size:12.5px;}
+
+/* 提醒行：12 项等分铺满，不溢出 */
+.ar-util{gap:6px;}
+.ar-util .ar-pill,.ar-util .ar-util-hd{flex:1 1 0;font-size:11.5px;padding:5px 4px;letter-spacing:0;}
+
+/* 提醒行铺满：覆盖早前的 align-self:start */
+.ar-util{align-self:stretch;width:100%;}
+
+/* 产品功能：右侧模拟页面加蓝色高亮边框 */
+.feat-visual .shot{border:2px solid #1A5CFF;
+  box-shadow:0 0 0 5px rgba(26,92,255,.10),0 18px 40px rgba(26,92,255,.18);
+  border-radius:12px;overflow:hidden;}
+.feat-visual .shot .shot-bar{background:#EAF1FF;border-bottom:1px solid #CFE0FF;}
+
+/* 产品演示：去掉 kicker 与右侧链接，标题上下间距相等 */
+.sec--stage{padding-top:24px;}
+.sec--stage .stage-hd{margin-bottom:22px;}
+.stage-hd h2{margin:0;}
+
+</style>
+</head>
+<body id="top" data-hero-archetype="M4" data-body-archetype="V3M" data-terminal="mobile-native" data-subsystem="库存仓储管理" data-landing-version="v3">
+<header class="topbar">
+  <a class="tb-brand" href="http://www.ccunc.com/m-index.html" title="苏柏亚 · 公司官网手机版"><i class="tb-logo" aria-hidden="true">苏</i><b>苏柏亚</b></a>
+  <button id="navBtn" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="drawer"><i></i><i></i><i></i></button>
+</header>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="站内目录" aria-hidden="true">
+  <div class="drawer-hd"><b>苏柏亚 · 慧点点</b><button class="drawer-x" type="button" data-drawer-close aria-label="关闭菜单">×</button></div>
+  <nav class="drawer-nav"><a href="#demo"><span>真界面演示</span><i aria-hidden="true"></i></a><a href="#apply" data-apply><span>申请体验</span><i aria-hidden="true"></i></a></nav>
+  <button class="m-btn m-btn--pri drawer-cta" type="button" data-apply>申请体验</button>
+</aside>
+<div class="drawer-mask" id="drawerMask" aria-hidden="true"></div>
+<section class="m-hero" id="top">
+  <div class="m-hero-grid" aria-hidden="true"></div>
+  <div class="m-wrap m-hero-in">
+    <span class="m-badge">库存仓储管理 · 子系统 03</span>
+    <h1>AI + 库存仓储 系统</h1>
+    <p class="m-slogan">AI 原生库存，账与货逐批对上</p>
+    <div class="m-triple"><span><i aria-hidden="true"></i>账可核</span><span><i aria-hidden="true"></i>差定性</span><span><i aria-hidden="true"></i>位可移</span></div>
+    <p class="type-line" data-type aria-live="off"><span>账实不符先看流水</span><i class="caret" aria-hidden="true"></i></p>
+    <div class="m-cta">
+      <a class="m-btn m-btn--pri" href="https://gitee.com/ccunc-hdd/r5zfet" target="_blank" rel="noopener noreferrer">gitee源码</a>
+      <a class="m-btn m-btn--line" href="https://github.com/ccunc-hdd/r5zfet" target="_blank" rel="noopener noreferrer">github源码</a>
+    </div>
+    <p class="m-desc">从一批上架到一张盘点放行，账实一屏走完。</p>
+    <p class="m-desc">六模块、四页、两助手共用一份口径。</p>
+  </div>
+<div class="m-wb-wrap" aria-label="AI 工作台演示"><div class="m-wb-tabs" role="tablist"><button class="m-wb-tab on" type="button" data-wbtab="0" aria-selected="true">人人</button><button class="m-wb-tab" type="button" data-wbtab="1" aria-selected="false">岗位</button><button class="m-wb-tab" type="button" data-wbtab="2" aria-selected="false">部门</button></div><div class="m-wb" data-wbscreen="0"><h4><i aria-hidden="true"></i>人人 · 仓储管理员工作台</h4><div class="chat u">今天先办哪几件</div><div class="chat b">待上架、临期、待入账、待录盘点各归一个页签，先办临期那批，卡片展开就地填量。</div><div class="tools"><b>待上架 40</b><b>临期 10</b><b>待入账 8</b></div><div class="ok"><span>临期 10 批待处置</span><b>确认</b></div></div><div class="m-wb" data-wbscreen="1" hidden><h4><i aria-hidden="true"></i>岗位 · 仓储主管工作台</h4><div class="chat u">这批待审单能不能过</div><div class="chat b">差异行里有未定性的行，先补原因再放行；放行后台账按差异量回写。</div><div class="tools"><b>待审 8</b><b>差异行 12</b><b>未定性 2</b></div><div class="ok"><span>2 行未定性待补</span><b>确认</b></div></div><div class="m-wb" data-wbscreen="2" hidden><h4><i aria-hidden="true"></i>部门 · 库存健康库龄看板</h4><div class="chat u">180 天以上压了多少金额</div><div class="chat b">四层库龄按金额分层，180 天以上集中在两个库位，已标复核人分派。</div><div class="tools"><b>台账 40</b><b>批次 68</b><b>呆滞 6</b></div><div class="ok"><span>3 项库龄待复核</span><b>确认</b></div></div></div>
+</section>
+<section class="m-sec m-sec--cards" aria-label="内容导航"><div class="m-wrap"><div class="m-cards"><a class="mc m-card" href="#demo"><b><i aria-hidden="true"></i>产品演示</b><span>四屏走完上架到放行</span></a>
+<a class="mc m-card" href="#architecture"><b><i aria-hidden="true"></i>产品架构</b><span>角色台账与三平台</span></a>
+<a class="mc m-card" href="#features"><b><i aria-hidden="true"></i>产品功能</b><span>六模块各管一段</span></a>
+<a class="mc m-card" href="#highlights"><b><i aria-hidden="true"></i>产品优势</b><span>四个能核的做法</span></a>
+<a class="mc m-card" href="#cases"><b><i aria-hidden="true"></i>客户案例</b><span>三种仓库规模用法</span></a>
+<a class="mc m-card" href="#faq"><b><i aria-hidden="true"></i>常见咨询</b><span>口径与边界先问</span></a></div></div></section>
+<section class="sec--stage" id="demo" data-demo="stage">
+  <div class="m-wrap">
+    <div class="stage-hd"><h2>产品演示：从一批上架，到一张盘点放行</h2></div>
+    <div class="stage-tabs" role="tablist" aria-label="演示场景">
+<button class="stage-tab on" type="button" role="tab" id="tab-1" aria-selected="true" aria-controls="scene-1" data-scene="scene-1">上架入账</button>
+<button class="stage-tab" type="button" role="tab" id="tab-2" aria-selected="false" aria-controls="scene-2" data-scene="scene-2">盘点核定</button>
+<button class="stage-tab" type="button" role="tab" id="tab-3" aria-selected="false" aria-controls="scene-3" data-scene="scene-3">整批移库</button>
+<button class="stage-tab" type="button" role="tab" id="tab-4" aria-selected="false" aria-controls="scene-4" data-scene="scene-4">AI 接手</button>
+    </div>
+    <div class="stage-frame" id="stageFrame">
+      <div class="stage-bar">
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="stage-url" data-url>demo.sbaiya.local/scene-1</span>
+        <span class="stage-tools">
+          <button type="button" data-replay aria-label="重播">重播</button>
+          <button type="button" data-pause aria-pressed="true" aria-label="暂停自动轮播">暂停</button>
+          <button type="button" data-full aria-label="放大演示台">放大</button>
+        </span>
+      </div>
+      <div class="stage-body">
+  <div class="stage-panel sv-app" data-scene="scene-1" role="tabpanel">
+    <div class="sv-crumb">工作台 / 库存仓储管理 / 上架入账</div>
+    <div class="sv-acts"><b>刷新</b><b>导出</b><b class="pri">批量处理</b></div>
+    <div class="sv-kpi">
+<div class="sv-card sk2"><span>待上架</span><b>40</b></div><div class="sv-card sk2"><span>临期</span><b>10</b></div><div class="sv-card sk2"><span>呆滞</span><b>6</b></div><div class="sv-card sk2"><span>处理中</span><b>6</b></div>
+    </div>
+    <div class="sv-rows">
+<div class="sv-row"><b>冷轧板 1.2</b><span>A-01-03</span><span>128</span><i class="sv-tag">已入账</i></div><div class="sv-row"><b>塑胶粒 PP</b><span>A-02-01</span><span>96</span><i class="sv-tag">已入账</i></div><div class="sv-row"><b>纸箱 5 层</b><span>B-01-02</span><span>480</span><i class="sv-tag">已入账</i></div><div class="sv-row"><b>标签纸</b><span>B-02-04</span><span>286</span><i class="sv-tag warn">待确认</i></div><div class="sv-row"><b>冷轧板 1.2</b><span>A-01-04</span><span>80</span><i class="sv-tag">已入账</i></div><div class="sv-row"><b>塑胶粒 PP</b><span>A-02-02</span><span>150</span><i class="sv-tag">已入账</i></div>
+    </div>
+    <div class="sv-path"><b class="pri">展卡</b><b>填量</b><b>写台账</b><b>记流水</b></div>
+    <div class="sv-chips"><em class="sv-chip">待确认 1 条</em><em class="sv-chip">卡上带剩余天数</em></div>
+    <div class="sv-foot"><span>已加载 <b>6</b> 条</span><span>待确认 <b>1</b> 条</span><span>同步 09:20</span><span>第 1 / 4 屏</span></div>
+  </div>
+  <div class="stage-panel sv-app" data-scene="scene-2" role="tabpanel" hidden>
+    <div class="sv-crumb">工作台 / 库存仓储管理 / 盘点核定</div>
+    <div class="sv-acts"><b>刷新</b><b>导出</b><b class="pri">批量处理</b></div>
+    <div class="sv-kpi">
+<div class="sv-card sk2"><span>待审</span><b>8</b></div><div class="sv-card sk2"><span>已结案</span><b>8</b></div><div class="sv-card sk2"><span>差异行</span><b>12</b></div><div class="sv-card sk2"><span>处理中</span><b>6</b></div>
+    </div>
+    <div class="sv-rows">
+<div class="sv-row"><b>PD-0712</b><span>中心仓</span><span>3</span><i class="sv-tag warn">待审</i></div><div class="sv-row"><b>PD-0713</b><span>北仓</span><span>1</span><i class="sv-tag">已结案</i></div><div class="sv-row"><b>PD-0714</b><span>中心仓</span><span>2</span><i class="sv-tag warn">待审</i></div><div class="sv-row"><b>PD-0715</b><span>南仓</span><span>0</span><i class="sv-tag">已结案</i></div><div class="sv-row"><b>PD-0716</b><span>中心仓</span><span>4</span><i class="sv-tag">已结案</i></div><div class="sv-row"><b>PD-0717</b><span>北仓</span><span>2</span><i class="sv-tag">已结案</i></div>
+    </div>
+    <div class="sv-path"><b class="pri">选单</b><b>改原因</b><b>标已调整</b><b>放行</b></div>
+    <div class="sv-chips"><em class="sv-chip">待确认 2 条</em><em class="sv-chip">已调整行至少一行才可放行</em></div>
+    <div class="sv-foot"><span>已加载 <b>6</b> 条</span><span>待确认 <b>2</b> 条</span><span>同步 09:48</span><span>第 2 / 4 屏</span></div>
+  </div>
+  <div class="stage-panel sv-app" data-scene="scene-3" role="tabpanel" hidden>
+    <div class="sv-crumb">工作台 / 库存仓储管理 / 整批移库</div>
+    <div class="sv-acts"><b>刷新</b><b>导出</b><b class="pri">批量处理</b></div>
+    <div class="sv-kpi">
+<div class="sv-card sk2"><span>可移批次</span><b>68</b></div><div class="sv-card sk2"><span>目标库位</span><b>30</b></div><div class="sv-card sk2"><span>待入账</span><b>8</b></div><div class="sv-card sk2"><span>处理中</span><b>6</b></div>
+    </div>
+    <div class="sv-rows">
+<div class="sv-row"><b>PC-24071</b><span>2027-03-31</span><span>40</span><i class="sv-tag">已移</i></div><div class="sv-row"><b>PC-24072</b><span>2026-12-20</span><span>18</span><i class="sv-tag">已移</i></div><div class="sv-row"><b>PC-24073</b><span>2027-01-15</span><span>24</span><i class="sv-tag warn">待确认</i></div><div class="sv-row"><b>PC-24074</b><span>2027-05-30</span><span>30</span><i class="sv-tag">已移</i></div><div class="sv-row"><b>PC-24075</b><span>2026-11-30</span><span>12</span><i class="sv-tag">已移</i></div><div class="sv-row"><b>PC-24076</b><span>2027-08-31</span><span>8</span><i class="sv-tag">已移</i></div>
+    </div>
+    <div class="sv-path"><b class="pri">选台账</b><b>选批</b><b>选库位</b><b>确认</b></div>
+    <div class="sv-chips"><em class="sv-chip">待确认 1 条</em><em class="sv-chip">容量加移库量不超上限</em></div>
+    <div class="sv-foot"><span>已加载 <b>6</b> 条</span><span>待确认 <b>1</b> 条</span><span>同步 10:05</span><span>第 3 / 4 屏</span></div>
+  </div>
+  <div class="stage-panel sv-app" data-scene="scene-4" role="tabpanel" hidden>
+    <div class="sv-crumb">工作台 / 库存仓储管理 / AI 接手</div>
+    <div class="sv-acts"><b>刷新</b><b>导出</b><b class="pri">批量处理</b></div>
+    <div class="sv-kpi">
+<div class="sv-card sk2"><span>待核差异</span><b>4</b></div><div class="sv-card sk2"><span>已出清单</span><b>9</b></div><div class="sv-card sk2"><span>待确认</span><b>2</b></div><div class="sv-card sk2"><span>处理中</span><b>6</b></div>
+    </div>
+    <div class="sv-rows">
+<div class="sv-row"><b>PD-0712</b><span>差异 3 行原因候选：收发错漏</span><span>差异量与流水</span><i class="sv-tag warn">待确认</i></div><div class="sv-row"><b>PD-0714</b><span>差异 2 行建议补录计量</span><span>批次量与实盘</span><i class="sv-tag warn">待确认</i></div><div class="sv-row"><b>PC-24073</b><span>批次量之和差 2 件</span><span>勾稽差额</span><i class="sv-tag">已出清单</i></div><div class="sv-row"><b>PD-0713</b><span>归因完成，建议放行</span><span>已调整行 2 行</span><i class="sv-tag">已回写</i></div><div class="sv-row"><b>PD-0715</b><span>三量一致，无需调整</span><span>三量一致</span><i class="sv-tag">已回写</i></div><div class="sv-row"><b>PD-0716</b><span>差异 4 行标复核</span><span>成本单价</span><i class="sv-tag">已出清单</i></div>
+    </div>
+    <div class="sv-path"><b class="pri">发起</b><b>核对</b><b>出候选</b><b>人确认</b></div>
+    <div class="sv-chips"><em class="sv-chip">待确认 2 条</em><em class="sv-chip">人确认后才回写</em></div>
+    <div class="sv-foot"><span>已加载 <b>6</b> 条</span><span>待确认 <b>2</b> 条</span><span>同步 10:32</span><span>第 4 / 4 屏</span></div>
+  </div>
+      </div>
+      <div class="stage-foot">
+        <div class="prog"><i data-prog style="width:0%"></i></div>
+        <span class="stage-count" data-count>场景 1 / 4 · 自动轮播中</span>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="m-sec m-sec--arch" id="architecture" data-arch>
+  <div class="m-wrap">
+  <div class="m-tabs" role="tablist">
+    <button class="m-tab" type="button" data-arch-tab="arch" aria-selected="true">功能架构</button>
+    <button class="m-tab" type="button" data-arch-tab="value" aria-selected="false">作用价值</button>
+    <button class="m-tab" type="button" data-arch-tab="flow" aria-selected="false">业务全流程</button>
+  </div>
+  <div class="m-arch-panel" data-arch-panel="arch"><div class="m-arch-part"><b>核心业务角色</b><div class="m-chips"><span class="arch-chip">仓储管理员</span><span class="arch-chip">仓储主管</span><span class="arch-chip">财务主管</span><span class="arch-chip">系统配置管理员</span></div></div><div class="m-arch-part"><b>基础数据</b><div class="m-chips"><span class="arch-chip">商品档案</span><span class="arch-chip">仓库库位</span><span class="arch-chip">供应商档案</span><span class="arch-chip">商品价格规则</span></div></div><div class="m-arch-part"><b>库存台账</b><div class="m-chips"><span class="arch-chip">现存</span><span class="arch-chip">可用</span><span class="arch-chip">状态</span></div></div><div class="m-arch-part"><b>库存批次</b><div class="m-chips"><span class="arch-chip">批次</span><span class="arch-chip">效期</span><span class="arch-chip">库位</span></div></div><div class="m-arch-part"><b>盘点差异</b><div class="m-chips"><span class="arch-chip">账面</span><span class="arch-chip">实盘</span><span class="arch-chip">差异</span></div></div><div class="m-arch-part"><b>统计分析</b><div class="m-chips"><span class="arch-chip">仓储管理员工作台</span><span class="arch-chip">仓储主管工作台</span><span class="arch-chip">库存健康库龄看板</span><span class="arch-chip">批次库位移库台</span></div></div><div class="m-arch-part"><b>后台支撑中心</b><div class="m-chips"><span class="arch-chip">数字化组件</span><span class="arch-chip">系统接口</span></div></div><div class="m-arch-part"><b>系统管理</b><div class="m-chips"><span class="arch-chip">消息提醒</span><span class="arch-chip">数据字典</span><span class="arch-chip">权限配置</span><span class="arch-chip">系统管理</span></div></div><div class="m-pf"><b>慧点点智能开发平台</b><div class="m-chips"><span class="m-pf-sub">十大引擎 · 三大资产 · 七阶段 SOP</span><span class="arch-chip">表单引擎</span><span class="arch-chip">页面模板</span><span class="arch-chip">流程引擎</span><span class="arch-chip">规则引擎</span><span class="arch-chip">消息引擎</span><span class="arch-chip">报表引擎</span><span class="arch-chip">大屏引擎</span><span class="arch-chip">业务模型</span><span class="arch-chip">集成中心</span><span class="arch-chip">数据中心</span><span class="arch-chip">模型资产</span><span class="arch-chip">页面资产</span><span class="arch-chip">套件资产</span></div></div><div class="m-pf"><b>AI 工作台</b><div class="m-chips"><span class="m-pf-sub">伴随式 · 源生 · 人机共决</span><span class="arch-chip">伴随式入口</span><span class="arch-chip">源生入口</span><span class="arch-chip">三栏作业</span><span class="arch-chip">四阶段 SOP</span><span class="arch-chip">人机共决</span><span class="arch-chip">会话回放</span><span class="arch-chip">SOP 自定义</span><span class="arch-chip">系统挂接</span></div></div><div class="m-pf"><b>AI 中台</b><div class="m-chips"><span class="m-pf-sub">五库 · MCP 工具 · 全程可审计</span><span class="arch-chip">知识库</span><span class="arch-chip">技能库</span><span class="arch-chip">提示词库</span><span class="arch-chip">MCP 工具库</span><span class="arch-chip">SOP 库</span><span class="arch-chip">四层架构</span><span class="arch-chip">八项机制</span><span class="arch-chip">审批与审计</span></div></div></div>
+  <div class="m-arch-panel" data-arch-panel="value" hidden><div class="m-value"><div><b>今日作业四类</b><span>待上架、临期、待入账、待录盘点同屏各归页签</span></div><div><b>卡片就地办理</b><span>展开一张卡填量确认，办完即移出页签</span></div><div><b>三级整批移库</b><span>台账、批次、库位逐级选，容量冻结先校验</span></div><div><b>库龄四层分层</b><span>四层按金额分层，点哪层全页明细收窄</span></div><div><b>临期两档预警</b><span>近 30 天与 31 到 90 天分开计数</span></div><div><b>差异逐行定性</b><span>原因与处理状态行内改，差异量只读</span></div><div><b>放行前台账回写</b><span>已调整行至少一行才可放行</span></div><div><b>AI 先归因</b><span>差异行交智能体出归因候选，人来确认</span></div><div><b>AI 查勾稽</b><span>台账与批次量差额先列清单，人只核对</span></div></div></div>
+  <div class="m-arch-panel" data-arch-panel="flow" hidden><div class="m-flow"><div><em>01</em><div><b>上架入账</b><span>按库位确认上架，增加现存与可用</span></div></div><div><em>02</em><div><b>批次登记</b><span>登记批次号、效期与所在库位</span></div></div><div><em>03</em><div><b>状态标记</b><span>临期与冻结分色，可移量扣冻结量</span></div></div><div><em>04</em><div><b>库内移库</b><span>三级选台账、批次与目标库位，整批移</span></div></div><div><em>05</em><div><b>调拨入账</b><span>填调拨数量，审批后两侧台账增减</span></div></div><div><em>06</em><div><b>盘点录入</b><span>按范围冻结账面，逐行录实盘数</span></div></div><div><em>07</em><div><b>差异定性</b><span>逐行填原因与处理状态，差异量只读</span></div></div><div><em>08</em><div><b>核定放行</b><span>主管确认，回写台账并写调整流水</span></div></div></div></div>
+  </div></section>
+<section class="m-sec m-sec--feat" id="features">
+  <div class="m-wrap"><div class="m-head"><h2>产品功能：六个模块，各管一段账实</h2></div>
+  <div class="m-tabs" role="tablist"><button class="m-tab" type="button" data-feat-tab="0" aria-selected="true">库存台账</button><button class="m-tab" type="button" data-feat-tab="1" aria-selected="false">库存批次</button><button class="m-tab" type="button" data-feat-tab="2" aria-selected="false">库存调拨单</button><button class="m-tab" type="button" data-feat-tab="3" aria-selected="false">库存盘点单</button><button class="m-tab" type="button" data-feat-tab="4" aria-selected="false">盘点差异明细</button><button class="m-tab" type="button" data-feat-tab="5" aria-selected="false">库存变动记录</button><button class="m-tab" type="button" data-feat-tab="6" aria-selected="false">四张在线页</button><button class="m-tab" type="button" data-feat-tab="7" aria-selected="false">AI 智能体</button></div>
+  <div class="m-feat-panel" data-feat-panel="0"><p class="m-desc">台账按商品与库位建行，锁定数量单列；状态三值正常、冻结、呆滞，冻结与呆滞的货仍留在账上。</p><div class="m-card"><h4>现存可用</h4><p>现存与可用分列，锁定单独扣减</p></div><div class="m-card"><h4>成本单价</h4><p>成本价随台账走，金额一算到底</p></div><div class="m-card"><h4>状态三值</h4><p>正常、冻结、呆滞可切换</p></div><div class="m-card"><h4>按库位查</h4><p>按仓库、库位、状态三级筛</p></div></div><div class="m-feat-panel" data-feat-panel="1" hidden><p class="m-desc">批次记批次号、生产与到期日、批次量、冻结量与所在库位；台账与批次的量对不上时，差额逐条列出来。</p><div class="m-card"><h4>批次效期</h4><p>批次号、生产日、到期日一处录</p></div><div class="m-card"><h4>冻结量算</h4><p>冻结为正的批次不参与移库</p></div><div class="m-card"><h4>可移量出</h4><p>可移量等于批次量减冻结量</p></div><div class="m-card"><h4>父表挂批</h4><p>父台账下挂批，量对不上即列差</p></div></div><div class="m-feat-panel" data-feat-panel="2" hidden><p class="m-desc">调拨单记调出与调入库位、调拨数量与状态；草稿、待审、已入账、驳回四态，走到入账才动两侧台账。</p><div class="m-card"><h4>调出调入</h4><p>两侧库位同屏选，一减一增</p></div><div class="m-card"><h4>数量审批</h4><p>数量超可用直接拦下</p></div><div class="m-card"><h4>四态流转</h4><p>草稿到入账四态留痕</p></div><div class="m-card"><h4>入账回写</h4><p>入账写两条调拨流水</p></div></div><div class="m-feat-panel" data-feat-panel="3" hidden><p class="m-desc">盘点单记范围、类型与起止时间，全盘、抽盘、循环盘三种盘法；单据一进入盘点中，账面数就固定下来。</p><div class="m-card"><h4>全盘抽盘</h4><p>全盘、抽盘、循环盘三选一</p></div><div class="m-card"><h4>循环盘法</h4><p>按库区轮着盘，范围可圈</p></div><div class="m-card"><h4>起止时长</h4><p>开单到结案时长可回看</p></div><div class="m-card"><h4>状态四态</h4><p>草稿到结案四态推进</p></div></div><div class="m-feat-panel" data-feat-panel="4" hidden><p class="m-desc">每行记账面、实盘与差异量，差异量恒等于实盘减账面；原因四值、处理状态两值，行内改完即存。</p><div class="m-card"><h4>账面实盘</h4><p>账面、实盘、差异三列并排</p></div><div class="m-card"><h4>差异只读</h4><p>差异量算出来，不许手改</p></div><div class="m-card"><h4>原因四值</h4><p>收发错漏、损坏、计量、其他</p></div><div class="m-card"><h4>已调整标</h4><p>标已调整的行才进放行</p></div></div><div class="m-feat-panel" data-feat-panel="5" hidden><p class="m-desc">入库、出库、调拨、盘点调整四类流水记变动数量与变动后数量，带正负号；台账上的数要与流水末端对得上。</p><div class="m-card"><h4>入库出库</h4><p>入库增、出库减，正负分明</p></div><div class="m-card"><h4>调拨调整</h4><p>调拨一减一增成对写</p></div><div class="m-card"><h4>变动后量</h4><p>每条流水带变动后数量</p></div><div class="m-card"><h4>操作人存</h4><p>操作人与时间一并落</p></div></div><div class="m-feat-panel" data-feat-panel="6" hidden><p class="m-desc">管理员台按作业类型分页签、主管台按单据状态排队列、库龄看板按层下钻、移库台按对象级联，同一数字四处同口径。</p><div class="m-card"><h4>管理员台</h4><p>四类作业同屏，卡片就地办</p></div><div class="m-card"><h4>主管台</h4><p>队列、差异行、放行三栏</p></div><div class="m-card"><h4>库龄看板</h4><p>四层库龄点哪层收窄</p></div><div class="m-card"><h4>移库台</h4><p>台账、批次、库位三级链</p></div></div><div class="m-feat-panel" data-feat-panel="7" hidden><p class="m-desc">盘点差异核定助手给归因候选与放行意见草稿，台账批次一致性校验助手列勾稽差额清单；只读取数、不写字段、不代放行。</p><div class="m-card"><h4>差异归因</h4><p>差异行给原因与放行意见</p></div><div class="m-card"><h4>勾稽清单</h4><p>批次量之和与现存列差</p></div><div class="m-card"><h4>四要素可换</h4><p>提示词、Skill、MCP、知识可换</p></div><div class="m-card"><h4>人点确认</h4><p>回写前由主管点确认</p></div><div class="m-agents"><div class="m-agent"><h3><i>智能体</i>盘点差异核定助手</h3><p>边界：只读差异行与变动流水，给归因候选与放行意见草稿；不写台账、不代放行。</p><p class="m-agent-audit">审核人：仓储主管（金额加财务主管会签）</p></div><div class="m-agent"><h3><i>智能体</i>台账批次一致性校验助手</h3><p>边界：只列台账与批次量的勾稽差额清单；不改台账、不出调整单。</p><p class="m-agent-audit">审核人：仓储主管</p></div></div></div>
+  </div></section>
+<section class="m-sec m-faq" id="highlights"><div class="m-wrap"><div class="m-head"><h2>产品优势</h2></div><details class="fold" open><summary>智能自动</summary><p class="m-desc">盘点差异归因、台账批次勾稽按 SOP 托管到待确认，主管只做确认。</p><ul class="vt-points"><li>中台设计、工作台执行</li><li>差额与可移量自动算</li><li>写库前人确认</li></ul><div class="vt-metric">一次核定省 <b>2</b> 轮对账</div></details><details class="fold"><summary>智能整合</summary><p class="m-desc">伴随式 AI 嵌在主管台与库龄看板，就地接住差异与勾稽这两段。</p><ul class="vt-points"><li>4 个 Skill 按岗位复用</li><li>口径内置，回答带出处</li><li>MCP 挂载后开放取数</li></ul><div class="vt-metric"><b>2</b> 个助手挂 3 页</div></details><details class="fold"><summary>灵活强大</summary><p class="m-desc">十大引擎托底，加一种差异原因、改一档临期线都不动代码。</p><ul class="vt-points"><li>页面引擎撑 4 张在线页</li><li>规则引擎管容量与放行</li><li>加原因只加字典</li></ul><div class="vt-metric">改口径当天生效</div></details><details class="fold"><summary>双交付</summary><p class="m-desc">交付能用的库存系统，也交付可自建的底座。</p><ul class="vt-points"><li>6 模块 16 页即用</li><li>模型页面可自己加</li><li>智能体四要素可换</li></ul><div class="vt-metric"><b>2</b> 套交付物</div></details></div></section>
+<section class="m-sec m-faq" id="cases"><div class="m-wrap"><div class="m-head"><h2>客户案例</h2></div><details class="fold"><summary>区域快消品分销仓 · 2 个库区 / 3 名管理员</summary><p class="m-desc">效期记纸卡，临期压到月底才知。</p><div class="m-case-tags"><div><b>场景</b>效期记纸卡，临期压到月底才知。</div><div><b>做法</b>批次登记录效期，临期两档排队。</div><div><b>成效</b>临期每周可见，先出近效期。</div><div><b>可复制</b>新库区同口径建档即接入。</div></div></details><details class="fold"><summary>食品加工厂原料仓 · 约 400 个库位 / 主管 1 人</summary><p class="m-desc">移库凭经验找空位，搬错后账实不符。</p><div class="m-case-tags"><div><b>场景</b>移库凭经验找空位，搬错后账实不符。</div><div><b>做法</b>移库台三级联动，容量冻结前置。</div><div><b>成效</b>移库单与流水一次写全。</div><div><b>可复制</b>换容量口径即扩到新仓。</div></div></details><details class="fold"><summary>连锁门店周转仓 · 月盘 8 张单 / 仓储与财务共核</summary><p class="m-desc">原因多填其他，差异率下不去。</p><div class="m-case-tags"><div><b>场景</b>原因多填其他，差异率下不去。</div><div><b>做法</b>原因四值必填，逐行核定再放行。</div><div><b>成效</b>原因可追到收发与计量。</div><div><b>可复制</b>新仓按同一盘点链开单。</div></div></details></div></section>
+<section class="m-sec m-faq" id="faq"><div class="m-wrap"><div class="m-head"><h2>常见咨询</h2></div><details class="fold" open><summary>台账和批次为什么不能合成一张表？</summary><p>台账按商品与库位记数量，批次记效期与冻结；两张对得上才叫账实相符。</p></details><details class="fold"><summary>盘点时能直接改台账数量吗？</summary><p>不能。先录实盘生成差异行，逐行定性后由主管放行才回写。</p></details><details class="fold"><summary>移库为什么必须整批移？</summary><p>整批移才能让批次量与库位一一对应；拆批会让批次对不上库位。</p></details><details class="fold"><summary>智能体会自己放行吗？</summary><p>不会。只出归因候选与勾稽清单，放行由主管在页面上点。</p></details><details class="fold"><summary>加一种差异原因要改代码吗？</summary><p>不用。差异原因是字典项，加一条即生效，历史单据留原值。</p></details></div></section>
+<footer class="m-foot" id="foot"><div class="m-wrap">
+    <p class="m-foot-brand"><b>北京苏柏亚科技有限公司</b> <i>AI 驱动的软件生产与运营平台</i></p>
+    <p class="m-foot-beian">京公网安备 11011502006198号 · 京ICP备14033798号</p>
+    <p class="m-foot-tel">010-60935298 · 4006630810</p>
+  </div></footer>
+<nav class="m-bar" aria-label="快速入口">
+  <button class="m-btn m-btn--pri" type="button" data-apply>申请体验</button>
+  <a class="m-bar-link" href="#demo">观看完整演示</a>
+</nav>
+<button class="to-top" id="toTop" type="button" aria-label="返回顶部">↑</button>
+<div class="m-modal" id="applyModal" hidden>
+  <div class="m-modal-mask" data-close-modal aria-hidden="true"></div>
+  <div class="m-modal-card" role="dialog" aria-modal="true" aria-label="申请体验">
+    <div class="m-modal-hd"><b>申请体验</b><button class="m-modal-x" type="button" data-close-modal aria-label="关闭">×</button></div>
+    <form id="applyForm" novalidate data-subsystem="库存仓储管理">
+      <label class="m-field"><span>姓名<em>*</em></span><input name="name" type="text" placeholder="怎么称呼您" autocomplete="name"></label>
+      <label class="m-field"><span>手机号<em>*</em></span><input name="mobile" type="tel" inputmode="numeric" maxlength="11" placeholder="11 位手机号" autocomplete="tel"></label>
+      <label class="m-field"><span>公司名称<em>*</em></span><input name="company" type="text" placeholder="单位全称" autocomplete="organization"></label>
+      <label class="m-field"><span>所属行业</span><select name="industry"><option value="请选择">请选择</option><option value="商贸分销">商贸分销</option><option value="食品加工">食品加工</option><option value="连锁零售">连锁零售</option><option value="制造业自营仓">制造业自营仓</option><option value="第三方仓储">第三方仓储</option><option value="其他">其他</option></select></label>
+      <label class="m-field"><span>企业规模</span><select name="scale"><option value="请选择">请选择</option><option value="50 人以下">50 人以下</option><option value="50~200 人">50~200 人</option><option value="200~500 人">200~500 人</option><option value="500 人以上">500 人以上</option></select></label>
+      <label class="m-field"><span>业务场景与需求</span><textarea name="scene" rows="3" placeholder="仓库与库区数量、日均上架与移库单量、盘点频次与仓储人力"></textarea></label>
+      <p class="m-form-err" id="applyErr" role="alert" hidden></p>
+      <p class="m-form-ok" id="applyOk" role="status" hidden>您的申请已提交，工作人员会尽快和您联系</p>
+      <div class="m-modal-ft">
+        <button class="m-btn m-btn--pri" id="applySubmit" type="submit">提交申请</button>
+        <button class="m-btn m-btn--line" type="button" data-close-modal>取消</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+/* 慧点点 · 子系统手机版落地页交互（tools/build_landing_mobile.py 内联进 index_m.html）
+   与 landing-kit/scaffold.css 里的脚本无复用；纯原生 JS，无外部依赖、无外链。
+   构建时按 token 替换："http://sopia.cc/prod-api/api/lc/data-service/visitor_lc_sqsy_submit" / "kxltki" / "【库存仓储管理】" / ["账实不符先看流水", "盘盈亏定性才放行", "移库先过容量冻结"]。
+   覆盖：抽屉开合（遮罩 / Esc / 锁滚动）、演示台页签 + 6s 轮播 + 暂停继续 + 重播 +
+   本屏进度（切页签归零）、申请体验模态（必填校验 + 提交 + 失败保留）、返回顶部、
+   打字机（prefers-reduced-motion 时停）。 */
+(function () {
+  'use strict';
+  var d = document;
+  var ENDPOINT = "http://sopia.cc/prod-api/api/lc/data-service/visitor_lc_sqsy_submit";
+  var APP_ID = "kxltki";
+  var PREFIX = "【库存仓储管理】";
+  var LINES = ["账实不符先看流水", "盘盈亏定性才放行", "移库先过容量冻结"];
+  var reduce = false;
+  try { reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
+
+  function each(list, fn) { for (var i = 0; i < list.length; i += 1) { fn(list[i], i); } }
+  function on(el, type, fn) { if (el && el.addEventListener) { el.addEventListener(type, fn); } }
+  function $all(sel, root) { return [].slice.call((root || d).querySelectorAll(sel)); }
+  function val(form, name) { var el = form ? form.elements[name] : null; return el && el.value ? String(el.value).trim() : ''; }
+
+  var state = { drawer: false, modal: false };
+  var body = d.body;
+  function syncLock() { body.classList.toggle('lock', state.drawer || state.modal); }
+
+  /* ---- 抽屉：遮罩 / Esc / 锁滚动 ---- */
+  var navBtn = d.getElementById('navBtn');
+  var drawer = d.getElementById('drawer');
+  var mask = d.getElementById('drawerMask');
+  function setDrawer(open) {
+    state.drawer = !!open;
+    if (drawer) {
+      drawer.classList.toggle('open', state.drawer);
+      drawer.setAttribute('aria-hidden', state.drawer ? 'false' : 'true');
+    }
+    if (mask) { mask.classList.toggle('open', state.drawer); }
+    if (navBtn) { navBtn.setAttribute('aria-expanded', state.drawer ? 'true' : 'false'); }
+    syncLock();
+  }
+  on(navBtn, 'click', function () { setDrawer(!state.drawer); });
+  on(mask, 'click', function () { setDrawer(false); });
+  each($all('[data-drawer-close], .drawer-nav a, .drawer .drawer-cta'), function (el) {
+    on(el, 'click', function () { setDrawer(false); });
+  });
+
+  /* ---- 申请体验模态 ---- */
+  var modal = d.getElementById('applyModal');
+  var form = d.getElementById('applyForm');
+  var errEl = d.getElementById('applyErr');
+  var okEl = d.getElementById('applyOk');
+  var submitBtn = d.getElementById('applySubmit');
+  var posting = false;
+
+  function showErr(msg) {
+    if (!errEl) { return; }
+    if (msg) { errEl.textContent = msg; errEl.hidden = false; }
+    else { errEl.hidden = true; errEl.textContent = ''; }
+  }
+  function openModal() {
+    if (!modal) { return; }
+    state.modal = true;
+    modal.hidden = false;
+    if (okEl) { okEl.hidden = true; }
+    showErr('');
+    syncLock();
+    try { var f = form && form.elements.name; if (f && !reduce) { f.focus(); } } catch (e) {}
+  }
+  function closeModal() {
+    if (!modal) { return; }
+    state.modal = false;
+    modal.hidden = true;
+    showErr('');
+    syncLock();
+  }
+  each($all('[data-apply]'), function (el) {
+    on(el, 'click', function (e) {
+      if (e && e.preventDefault) { e.preventDefault(); }
+      setDrawer(false);
+      openModal();
+    });
+  });
+  each($all('[data-close-modal]'), function (el) { on(el, 'click', closeModal); });
+
+  on(form, 'submit', function (e) {
+    if (e && e.preventDefault) { e.preventDefault(); }
+    if (posting) { return; }
+    if (!form) { return; }
+    var data = {
+      name: val(form, 'name'), mobile: val(form, 'mobile'), company: val(form, 'company'),
+      industry: val(form, 'industry'), scale: val(form, 'scale'), scene: val(form, 'scene')
+    };
+    if (!data.name) { showErr('请填写姓名'); return; }
+    if (!/^1\d{10}$/.test(data.mobile)) { showErr('请填写 11 位手机号'); return; }
+    if (!data.company) { showErr('请填写公司名称'); return; }
+    if (!window.fetch) { showErr('当前浏览器不支持在线提交，请致电 010-60935298'); return; }
+    var payload = {
+      name: data.name, mobile: data.mobile, company: data.company,
+      industry: data.industry, scale: data.scale,
+      summary: PREFIX + (data.scene || '未填写业务场景')
+    };
+    posting = true;
+    showErr('');
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '提交中…'; }
+    var done = function (ok) {
+      posting = false;
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '提交申请'; }
+      if (ok) {
+        if (okEl) { okEl.hidden = false; }
+        if (form) { form.reset(); }
+      } else {
+        showErr('提交未成功，请稍后再试，或致电 010-60935298');
+      }
+    };
+    window.fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-App-Id': APP_ID },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      return res.text();
+    }).then(function (text) {
+      var data2 = {};
+      try { data2 = JSON.parse(text) || {}; } catch (e2) { data2 = {}; }
+      done(Number(data2.code) === 200);
+    }).catch(function () { done(false); });
+  });
+
+  /* ---- 演示台：页签 / 6s 轮播 / 暂停继续 / 重播 / 进度 ---- */
+  var stage = d.getElementById('demo');
+  if (stage) {
+    var tabs = $all('.stage-tab', stage);
+    var panels = $all('.stage-panel', stage);
+    var prog = stage.querySelector('[data-prog]');
+    var countEl = stage.querySelector('[data-count]');
+    var urlEl = stage.querySelector('[data-url]');
+    var pauseBtn = stage.querySelector('[data-pause]');
+    var frame = stage.querySelector('.stage-frame');
+    var idx = 0, timer = null, playing = false;
+
+    function setPlaying(v) {
+      playing = !!v;
+      if (pauseBtn) {
+        pauseBtn.textContent = playing ? '暂停' : '继续';
+        pauseBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+        pauseBtn.setAttribute('aria-label', playing ? '暂停自动轮播' : '继续自动轮播');
+      }
+    }
+    function clearTimer() { if (timer) { window.clearInterval(timer); timer = null; } }
+    function resetProg() {
+      if (!prog) { return; }
+      prog.style.transition = 'none';
+      prog.style.width = '0%';
+      void prog.offsetWidth; /* 强制回流，让下一次过渡从 0 开始 */
+    }
+    function fillProg(ms) {
+      if (!prog || ms <= 0) { return; }
+      resetProg();
+      prog.style.transition = 'width ' + ms + 'ms linear';
+      prog.style.width = '100%';
+    }
+    function freezeProg() {
+      if (!prog) { return; }
+      var box = prog.parentNode ? prog.parentNode.getBoundingClientRect() : null;
+      var total = box ? box.width : 0;
+      var now = prog.getBoundingClientRect().width;
+      prog.style.transition = 'none';
+      prog.style.width = (total > 0 ? (now / total * 100) : 0) + '%';
+    }
+    function paint() {
+      each(tabs, function (tab, k) {
+        tab.classList.toggle('on', k === idx);
+        tab.setAttribute('aria-selected', k === idx ? 'true' : 'false');
+      });
+      each(panels, function (panel, k) { panel.hidden = k !== idx; });
+      if (urlEl && tabs[idx]) { urlEl.textContent = 'demo.sbaiya.local/' + (tabs[idx].getAttribute('data-scene') || ('scene-' + (idx + 1))); }
+      if (countEl) { countEl.textContent = '场景 ' + (idx + 1) + ' / ' + tabs.length + (playing ? ' · 自动轮播中' : ' · 已暂停'); }
+    }
+    function next() {
+      if (!tabs.length) { return; }
+      idx = (idx + 1) % tabs.length;
+      resetProg();
+      paint();
+      fillProg(6000);
+    }
+    function play() {
+      clearTimer();
+      if (reduce || !tabs.length) { setPlaying(false); resetProg(); paint(); return; }
+      setPlaying(true);
+      fillProg(6000);
+      timer = window.setInterval(next, 6000);
+      paint();
+    }
+    function pause() { clearTimer(); setPlaying(false); freezeProg(); paint(); }
+    function show(k) {
+      if (!tabs.length) { return; }
+      idx = ((k % tabs.length) + tabs.length) % tabs.length;
+      clearTimer();
+      setPlaying(false);
+      resetProg();
+      paint();
+    }
+    each(tabs, function (tab, k) { on(tab, 'click', function () { show(k); }); });
+    on(stage.querySelector('[data-replay]'), 'click', function () { show(0); play(); });
+    on(pauseBtn, 'click', function () { if (playing) { pause(); } else { play(); } });
+    on(stage.querySelector('[data-full]'), 'click', function () {
+      if (!frame) { return; }
+      if (d.fullscreenElement) { if (d.exitFullscreen) { d.exitFullscreen(); } return; }
+      if (frame.requestFullscreen) { try { frame.requestFullscreen(); } catch (e3) {} }
+    });
+    paint();
+    play();
+  }
+
+  /* ---- 打字机（减弱动效时不打） ---- */
+  var typeEl = d.querySelector('[data-type]');
+  if (typeEl) {
+    var span = typeEl.querySelector('span') || typeEl;
+    if (LINES && LINES.length) {
+      span.textContent = LINES[0];
+      if (!reduce) {
+        var li = 0, ci = LINES[0].length, del = true;
+        var tick = function () {
+          var line = LINES[li] || '';
+          if (del) {
+            ci -= 1;
+            span.textContent = line.slice(0, Math.max(0, ci));
+            if (ci <= 0) { del = false; li = (li + 1) % LINES.length; ci = 0; }
+            window.setTimeout(tick, 26);
+          } else {
+            ci += 1;
+            span.textContent = (LINES[li] || '').slice(0, ci);
+            if (ci >= (LINES[li] || '').length) { del = true; ci = (LINES[li] || '').length; window.setTimeout(tick, 1500); return; }
+            window.setTimeout(tick, 64);
+          }
+        };
+        window.setTimeout(tick, 1600);
+      }
+    }
+  }
+
+  /* ---- 返回顶部：>600px 出现，底距避开 .m-bar ---- */
+  var toTop = d.getElementById('toTop');
+  function syncTop() {
+    var y = window.pageYOffset || (d.documentElement && d.documentElement.scrollTop) || 0;
+    if (toTop) { toTop.classList.toggle('on', y > 600); }
+  }
+  on(window, 'scroll', syncTop);
+  on(toTop, 'click', function () {
+    try { window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); }
+    catch (e4) { window.scrollTo(0, 0); }
+  });
+
+  /* ---- Esc：关抽屉与模态 ---- */
+  on(d, 'keydown', function (e) {
+    if (e && (e.key === 'Escape' || e.keyCode === 27)) { setDrawer(false); closeModal(); }
+  });
+
+  syncTop();
+}());
+</script>
+<script>
+/* 宣传落地页 v3 交互：六卡锚点 / AI 工作台三档 / 架构三页签 / 功能横页签 / 纵页签 / 常见咨询 */
+(function () {
+  var body = document.body;
+  if (!body || body.getAttribute('data-landing-version') !== 'v3') return;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function each(list, fn) { Array.prototype.forEach.call(list || [], fn); }
+  function show(panel, on) { if (panel) panel.hidden = !on; }
+
+  /* 1) AI 工作台三档：人人 / 岗位 / 部门 */
+  (function () {
+    var win = document.getElementById('mockWindow');
+    if (!win) return;
+    var tabs = win.querySelectorAll('[data-wb]');
+    var screens = win.querySelectorAll('.wb-screen');
+    var url = win.querySelector('[data-wb-url]');
+    var prog = win.querySelector('[data-mock-prog]');
+    var play = document.getElementById('mockPlay');
+    var at = 0, timer = null, paused = false;
+    function paint() {
+      each(tabs, function (b, k) { b.classList.toggle('on', k === at); });
+      each(screens, function (p, k) { show(p, k === at); });
+      if (url) url.textContent = 'dsh.subaiya.cn/workbench/' + (tabs[at] ? tabs[at].getAttribute('data-wb') : '');
+      if (prog) prog.style.width = Math.round((at + 1) / Math.max(1, screens.length) * 100) + '%';
+    }
+    function go(n) { at = (n + screens.length) % screens.length; paint(); }
+    function start() { if (reduce || paused) return; stop(); timer = setInterval(function () { go(at + 1); }, 5200); }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    each(tabs, function (b, k) {
+      b.addEventListener('click', function () { go(k); stop(); start(); });
+    });
+    if (play) play.addEventListener('click', function () {
+      paused = !paused;
+      play.setAttribute('aria-pressed', paused ? 'true' : 'false');
+      play.setAttribute('aria-label', paused ? '继续演示' : '暂停演示');
+      if (paused) stop(); else start();
+    });
+    win.addEventListener('mouseenter', stop);
+    win.addEventListener('mouseleave', start);
+    paint(); start();
+  }());
+
+  /* 1b) 手机版 AI 工作台三档 */
+  each(document.querySelectorAll('.m-wb-tabs [data-wbtab]'), function (btn) {
+    btn.addEventListener('click', function () {
+      var wrap = btn.closest('.m-wb-wrap');
+      if (!wrap) return;
+      var n = parseInt(btn.getAttribute('data-wbtab'), 10) || 0;
+      each(wrap.querySelectorAll('.m-wb-tab'), function (b, k) { b.classList.toggle('on', k === n); });
+      each(wrap.querySelectorAll('[data-wbscreen]'), function (p, k) { show(p, k === n); });
+    });
+  });
+
+  /* 2) 产品架构三页签（功能架构 / 作用价值 / 业务全流程），6 秒自动轮播 */
+  (function () {
+    var box = document.querySelector('[data-arch]');
+    if (!box) return;
+    var tabs = box.querySelectorAll('[data-arch-tab]');
+    var panels = box.querySelectorAll('[data-arch-panel]');
+    var at = 0, timer = null;
+    function paint() {
+      each(tabs, function (b, k) { b.setAttribute('aria-selected', k === at ? 'true' : 'false'); });
+      each(panels, function (p, k) { show(p, k === at); });
+    }
+    function go(n) { at = (n + tabs.length) % tabs.length; paint(); }
+    function start() { if (reduce) return; stop(); timer = setInterval(function () { go(at + 1); }, 6000); }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    each(tabs, function (b, k) { b.addEventListener('click', function () { go(k); stop(); start(); }); });
+    box.addEventListener('mouseenter', stop);
+    box.addEventListener('mouseleave', start);
+    paint(); start();
+  }());
+
+  /* 3) 产品功能：横向页签 + 7 秒自动轮播 */
+  (function () {
+    var box = document.querySelector('#features .m-tabs');
+    if (!box) return;
+    var wrap = box.closest('section') || box.parentNode;
+    var tabs = box.querySelectorAll('[data-feat-tab]');
+    var panels = wrap.querySelectorAll('[data-feat-panel]');
+    var at = 0, timer = null;
+    function paint() {
+      each(tabs, function (b, k) { b.setAttribute('aria-selected', k === at ? 'true' : 'false'); });
+      each(panels, function (p, k) { show(p, k === at); });
+    }
+    function go(n) { at = (n + tabs.length) % tabs.length; paint(); }
+    function start() { if (reduce || tabs.length > 6) return; stop(); timer = setInterval(function () { go(at + 1); }, 7000); }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    each(tabs, function (b, k) { b.addEventListener('click', function () { go(k); stop(); start(); }); });
+    wrap.addEventListener('mouseenter', stop);
+    wrap.addEventListener('mouseleave', start);
+    paint(); start();
+  }());
+
+  /* 4) 纵向页签：产品亮点 / 客户案例 */
+  each(document.querySelectorAll('[data-vtabs]'), function (box) {
+    var tabs = box.querySelectorAll('[data-vt]');
+    var panels = box.querySelectorAll('[data-vt-panel]');
+    function paint(n) {
+      each(tabs, function (b, k) { b.setAttribute('aria-selected', k === n ? 'true' : 'false'); });
+      each(panels, function (p, k) { show(p, k === n); });
+    }
+    each(tabs, function (b, k) { b.addEventListener('click', function () { paint(k); }); });
+    paint(0);
+  });
+
+  /* 4b) 常见咨询：同屏只开一条 */
+  each(document.querySelectorAll('#faq details'), function (box) {
+    box.addEventListener('toggle', function () {
+      if (!box.open) return;
+      each(box.parentNode.querySelectorAll('details'), function (other) {
+        if (other !== box && other.open) { other.open = false; }
+      });
+    });
+  });
+
+  /* 5) 六卡：平滑滚动（CSS 已开 scroll-behavior，这里兜底补偿固定导航高度） */
+  each(document.querySelectorAll('.m-cards a[href^="#"]'), function (a) {
+    a.addEventListener('click', function (ev) {
+      var id = a.getAttribute('href').slice(1);
+      var el = document.getElementById(id);
+      if (!el) return;
+      ev.preventDefault();
+      var top = el.getBoundingClientRect().top + window.pageYOffset - 60;
+      window.scrollTo({ top: top, behavior: reduce ? 'auto' : 'smooth' });
+    });
+  });
+}());
+</script>
+</body>
+</html>

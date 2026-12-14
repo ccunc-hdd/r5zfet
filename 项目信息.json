@@ -34,7 +34,8 @@
       "smsPassword": "MOCK_SMS_PASSWORD",
       "credential": "MOCK_CREDENTIAL_PLACEHOLDER"
     },
-    "note": "MOCK_*（含短信平台账号/密码）均为模拟占位符，不是真实可用凭证；SQL 中占位符附近已加注释，部署时必须替换为真实配置。"
+    "note": "MOCK_*（含短信平台账号/密码）均为模拟占位符，不是真实可用凭证；SQL 中占位符附近已加注释，部署时必须替换为真实配置。",
+    "adminPassword": "内置管理员 admin：初始口令 admin123 的 BCrypt 哈希（首次登录后立即修改）；其余账号 MOCK_USER_PASSWORD_PLACEHOLDER"
   },
   "database": {
     "file": "database/r5zfet.sql",

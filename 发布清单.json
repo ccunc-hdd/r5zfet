@@ -4552,13 +4552,13 @@
     },
     {
       "path": "部署说明.md",
-      "sizeBytes": 4217,
-      "sha256": "be6fb0eef59940e96c1bcb2c47b93ebc49c3c2f743ff1e06a54bbe6f5e00f076"
+      "sizeBytes": 4645,
+      "sha256": "dcc4d58c98419b00eb48bc081c6f47e72a1e5e7b8ef621361eadf5178b782ad7"
     },
     {
       "path": "项目信息.json",
-      "sizeBytes": 3488,
-      "sha256": "65a010eaedb5803a78c467ed84e6348eeef1c307e8489c887758596a2f217195"
+      "sizeBytes": 3655,
+      "sha256": "b967e6d22cb9c1a36b825ca56f5c3e27e663a7c44793fd4a7a94f6aae48bbbf6"
     }
   ]
 }
